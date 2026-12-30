@@ -1,0 +1,2257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Minute Might — Battle Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;600;700&family=Josefin+Slab:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --parch:        #f2e8d0;
+  --parch-mid:    #e4d4a8;
+  --parch-dark:   #c9a96e;
+  --parch-border: #a07840;
+  --ink:          #1e120a;
+  --ink-mid:      #4a2c10;
+  --ink-faint:    #7a5030;
+  --cream:        #faf5e8;
+  --crimson:      #7a1418;
+  --crimson-lt:   #a02020;
+  --navy:         #12223a;
+  --navy-lt:      #1e3460;
+  --gold:         #9a7010;
+  --gold-bright:  #c49020;
+  --line-rule: repeating-linear-gradient(
+    0deg, transparent, transparent 31px,
+    rgba(160,120,64,0.07) 31px, rgba(160,120,64,0.07) 32px
+  );
+}
+
+html, body {
+  height: 100%;
+  background: var(--parch);
+  color: var(--ink);
+  font-family: 'Josefin Sans', 'Futura', 'Century Gothic', sans-serif;
+  font-size: 16px;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  background-color: var(--parch);
+  background-image: var(--line-rule);
+  min-height: 100vh;
+}
+
+/* ── APP SHELL ── */
+.app { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ── HEADER ── */
+.app-header {
+  background: var(--ink);
+  color: var(--parch);
+  text-align: center;
+  padding: 14px 16px 8px;
+  position: sticky; top: 0; z-index: 100;
+  border-bottom: 3px solid var(--gold);
+}
+.app-header h1 {
+  font-weight: 700; font-size: 22px;
+  letter-spacing: 8px; text-transform: uppercase; color: var(--parch);
+}
+.app-header .tagline {
+  font-family: 'Josefin Slab', serif; font-style: italic;
+  font-size: 11px; color: var(--parch-dark); letter-spacing: 2px; margin-top: 2px;
+}
+.header-reset {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  background: none; border: 1px solid rgba(201,169,110,0.4); color: var(--parch-dark);
+  font-family: 'Josefin Sans', sans-serif; font-size: 9px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  padding: 4px 7px; border-radius: 2px; cursor: pointer;
+}
+.header-reset:active { background: rgba(255,255,255,0.1); }
+
+/* ── TURN BAR ── */
+.turn-bar {
+  background: var(--parch-mid);
+  border-bottom: 2px solid var(--parch-border);
+  padding: 10px 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.turn-block { display: flex; flex-direction: column; align-items: center; }
+.turn-micro {
+  font-size: 9px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--ink-faint); margin-bottom: 2px;
+}
+.turn-num { font-size: 32px; font-weight: 700; line-height: 1; color: var(--ink); letter-spacing: -2px; }
+
+.phase-block { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.phase-name {
+  font-size: 14px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--ink);
+}
+.phase-dots { display: flex; gap: 6px; margin-top: 6px; }
+.pdot {
+  width: 13px; height: 13px; border-radius: 50%;
+  border: 1.5px solid var(--parch-border); background: var(--parch);
+  cursor: pointer; transition: background 0.15s;
+}
+.pdot.done  { background: var(--ink); border-color: var(--ink); }
+.pdot.active{ background: var(--gold-bright); border-color: var(--gold); }
+
+.turn-nav { display: flex; flex-direction: column; gap: 5px; align-items: center; }
+.tn-btn {
+  background: var(--ink); color: var(--parch); border: none;
+  width: 36px; height: 28px;
+  font-family: 'Josefin Sans', sans-serif; font-size: 15px; font-weight: 700;
+  cursor: pointer; border-radius: 3px;
+}
+.tn-btn:active { opacity: 0.65; }
+
+/* ── SIDE TABS ── */
+.side-tabs {
+  display: grid; grid-template-columns: 1fr 1fr;
+  border-bottom: 2px solid var(--parch-border);
+  background: var(--parch-mid);
+}
+.side-tab {
+  padding: 13px 8px 11px; text-align: center; cursor: pointer;
+  border: none; background: transparent;
+  font-family: 'Josefin Sans', sans-serif; font-weight: 600;
+  font-size: 12px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--ink-faint); border-bottom: 3px solid transparent;
+  transition: all 0.12s;
+}
+.side-tab.active { background: var(--parch); color: var(--ink); }
+.side-tab.side-a.active { border-bottom-color: var(--crimson); }
+.side-tab.side-b.active { border-bottom-color: var(--navy-lt); }
+.tab-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  display: inline-block; margin-right: 5px; vertical-align: middle;
+}
+.side-a .tab-dot { background: var(--crimson); }
+.side-b .tab-dot { background: var(--navy-lt); }
+.tab-army-name { font-size: 13px; letter-spacing: 2px; display: block; line-height: 1.2; }
+.tab-stats { font-size: 10px; letter-spacing: 1px; margin-top: 3px; color: var(--ink-faint); font-weight: 400; }
+.side-tab.active .tab-stats { color: var(--ink-mid); }
+
+/* ── ARMY PANEL ── */
+.army-panel { flex: 1; padding: 14px 13px 100px; display: none; }
+.army-panel.active { display: block; }
+
+/* ── ARMY NAME ROW ── */
+.army-name-row {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 14px; padding-bottom: 12px;
+  border-bottom: 1.5px solid var(--parch-border);
+}
+.army-sigil { font-size: 24px; line-height: 1; }
+.army-name-input {
+  flex: 1; background: transparent; border: none;
+  border-bottom: 1.5px dashed var(--parch-border);
+  font-family: 'Josefin Sans', sans-serif; font-weight: 700;
+  font-size: 17px; letter-spacing: 3px; text-transform: uppercase; color: var(--ink);
+  padding: 2px 0; outline: none;
+}
+.army-name-input.side-a { color: var(--crimson); }
+.army-name-input.side-b { color: var(--navy-lt); }
+.army-pts-badge {
+  background: var(--ink); color: var(--parch);
+  font-size: 12px; font-weight: 700; letter-spacing: 1px;
+  padding: 5px 10px; border-radius: 2px; white-space: nowrap;
+  text-align: right; line-height: 1.5;
+}
+.pts-missile-line {
+  display: block; font-size: 10px; font-weight: 600;
+  letter-spacing: 1px; color: rgba(242,232,208,0.55);
+  margin-top: 1px;
+}
+.pts-missile-line.over {
+  color: #f0a040;
+  animation: pts-blink 1.2s ease-in-out infinite;
+}
+@keyframes pts-blink {
+  0%,100% { opacity:1; } 50% { opacity:0.5; }
+}
+
+/* ── ARMY SUMMARY BAR (in-panel) ── */
+.army-avg-bar {
+  display: flex; gap: 0;
+  margin-bottom: 14px;
+  border: 1px solid var(--parch-border);
+  border-radius: 3px; overflow: hidden;
+}
+.avg-cell {
+  flex: 1; padding: 7px 10px;
+  border-right: 1px solid var(--parch-border);
+  background: var(--parch-mid);
+}
+.avg-cell:last-child { border-right: none; }
+.avg-lbl { font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 3px; }
+.avg-val { font-size: 17px; font-weight: 700; color: var(--ink); line-height: 1; }
+.avg-val .avg-unit { font-size: 11px; font-weight: 400; color: var(--ink-faint); letter-spacing: 0; }
+
+/* ── ADD UNIT ── */
+.add-unit-section { margin-bottom: 16px; }
+.add-label { font-size: 10px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 7px; }
+.add-row { display: flex; gap: 8px; }
+.unit-select {
+  flex: 1;
+  font-family: 'Josefin Sans', sans-serif; font-size: 14px; font-weight: 400;
+  background: var(--cream);
+  border: 1.5px solid var(--parch-border); color: var(--ink);
+  padding: 11px 30px 11px 10px; border-radius: 3px; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a2c10' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center;
+  cursor: pointer;
+}
+.add-btn {
+  background: var(--ink); color: var(--parch); border: none;
+  padding: 11px 16px;
+  font-family: 'Josefin Sans', sans-serif; font-size: 13px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; border-radius: 3px; cursor: pointer; white-space: nowrap;
+}
+.add-btn:active { opacity: 0.72; transform: scale(0.97); }
+
+/* ── UNIT CARD ── */
+.unit-card {
+  background: var(--cream); border: 1.5px solid var(--parch-border);
+  border-radius: 4px; margin-bottom: 13px; overflow: hidden;
+  position: relative; transition: opacity 0.25s;
+}
+.unit-card.fled { opacity: 0.4; }
+
+.unit-card-top {
+  background: var(--parch-mid); padding: 10px 12px 9px;
+  display: flex; align-items: flex-start; justify-content: space-between;
+  border-bottom: 1px solid var(--parch-border);
+}
+.unit-title { display: flex; flex-direction: column; gap: 3px; }
+.unit-name { font-size: 15px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--ink); line-height: 1.1; }
+.unit-detail { font-family: 'Josefin Slab', serif; font-style: italic; font-size: 12px; color: var(--ink-faint); letter-spacing: 0.5px; }
+.unit-top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+.del-btn { background: none; border: none; color: var(--ink-faint); font-size: 19px; cursor: pointer; line-height: 1; padding: 0; opacity: 0.55; }
+.del-btn:active { opacity: 1; }
+
+/* figures control */
+.figs-row { display: flex; align-items: center; gap: 7px; }
+.fig-btn {
+  width: 32px; height: 32px; background: var(--ink); color: var(--parch); border: none; border-radius: 3px;
+  font-size: 20px; font-weight: 300; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; line-height: 1;
+  font-family: 'Josefin Sans', sans-serif;
+}
+.fig-btn:active { opacity: 0.65; }
+.fig-display { display: flex; flex-direction: column; align-items: center; }
+.fig-num {
+  font-size: 26px; font-weight: 700; line-height: 1; color: var(--ink); transition: color 0.2s;
+  /* tap to edit */
+  cursor: pointer; border-bottom: 1.5px dashed transparent;
+}
+.fig-num:hover, .fig-num:focus { border-bottom-color: var(--parch-border); outline: none; }
+.fig-num.low  { color: var(--crimson-lt); }
+.fig-num.crit { color: var(--crimson); }
+.fig-lbl { font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-faint); }
+.fig-input {
+  width: 44px; font-family: 'Josefin Sans', sans-serif; font-size: 22px; font-weight: 700;
+  text-align: center; background: var(--cream); border: 1.5px solid var(--parch-border);
+  border-radius: 3px; color: var(--ink); padding: 2px 0; outline: none;
+}
+
+/* stats block */
+.stats-block { border-top: 1px solid var(--parch-mid); }
+
+/* section header within stats */
+.stat-section-hdr {
+  background: var(--parch-mid);
+  padding: 4px 13px;
+  font-size: 8px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--ink-faint); border-bottom: 1px solid var(--parch-mid);
+}
+
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; }
+.stat-cell {
+  padding: 8px 13px;
+  border-right: 1px solid var(--parch-mid);
+  border-bottom: 1px solid var(--parch-mid);
+}
+.stat-cell:nth-child(even)       { border-right: none; }
+.stat-cell.full-width            { grid-column: 1 / -1; border-right: none; }
+.stat-cell:last-child,
+.stat-cell.last-row              { border-bottom: none; }
+.stat-cell.last-row ~ .stat-cell { border-bottom: none; }
+
+.stat-lbl { font-size: 9px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 3px; }
+.stat-val { font-size: 18px; font-weight: 700; color: var(--ink); letter-spacing: -0.5px; line-height: 1; }
+.stat-val.na { font-family: 'Josefin Slab', serif; font-style: italic; font-size: 13px; font-weight: 300; color: var(--ink-faint); letter-spacing: 1px; }
+.stat-unit { font-size: 11px; font-weight: 400; color: var(--ink-faint); letter-spacing: 0; }
+.stat-sub  { font-size: 10px; color: var(--ink-faint); letter-spacing: 0.5px; margin-top: 2px; line-height: 1.3; }
+.stat-sub.hit { color: var(--gold); }
+.stat-sub.hits-expected { color: var(--ink-mid); font-weight: 600; }
+.stat-tag {
+  display: inline-block; margin-top: 3px;
+  background: var(--ink); color: var(--parch);
+  font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+  padding: 2px 5px; border-radius: 2px;
+}
+.stat-tag.mounted { background: var(--navy-lt); }
+.stat-tag.missile { background: var(--gold); color: var(--ink); }
+
+/* morale row */
+.morale-section {
+  padding: 10px 12px;
+  background: var(--parch-mid); border-top: 1.5px solid var(--parch-border);
+  display: flex; align-items: center; gap: 9px;
+}
+.morale-lbl { font-size: 9px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: var(--ink-faint); min-width: 44px; }
+.morale-pips { display: flex; gap: 5px; flex: 1; flex-wrap: nowrap; }
+.mpip {
+  width: 13px; height: 13px; border-radius: 50%;
+  border: 1.5px solid var(--parch-border); background: var(--parch); flex-shrink: 0;
+  cursor: pointer; transition: background 0.1s, transform 0.1s;
+}
+.mpip:active { transform: scale(1.3); }
+.mpip.on     { background: var(--ink);        border-color: var(--ink); }
+.mpip.high   { background: var(--gold-bright); border-color: var(--gold); }
+.mpip.danger { background: var(--crimson);     border-color: var(--crimson); }
+.morale-num-big {
+  font-size: 26px; font-weight: 700; line-height: 1; min-width: 28px; text-align: center;
+  color: var(--ink); transition: color 0.2s;
+}
+.morale-num-big.low    { color: var(--crimson-lt); }
+.morale-num-big.danger { color: var(--crimson); }
+.morale-btns { display: flex; gap: 4px; }
+.mbtn {
+  width: 32px; height: 32px; background: var(--ink); color: var(--parch); border: none; border-radius: 3px;
+  font-size: 20px; font-weight: 300; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Josefin Sans', sans-serif;
+}
+.mbtn:active { opacity: 0.65; }
+
+/* ── TOOLBAR ── */
+.toolbar {
+  background: var(--parch-mid);
+  border-bottom: 2px solid var(--parch-border);
+  display: flex; gap: 0;
+}
+.tool-btn {
+  flex: 1; padding: 10px 6px 9px;
+  font-family: 'Josefin Sans', sans-serif; font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; text-align: center;
+  border: none; background: transparent; color: var(--ink-faint);
+  cursor: pointer; border-bottom: 3px solid transparent;
+  transition: all 0.12s;
+}
+.tool-btn:active { opacity: 0.7; }
+.tool-btn.active { background: var(--parch); color: var(--ink); border-bottom-color: var(--gold-bright); }
+
+/* ── TOOL PANELS ── */
+.tool-panel {
+  display: none; background: var(--parch);
+  border-bottom: 2px solid var(--parch-border);
+  padding: 16px 14px 18px;
+}
+.tool-panel.open { display: block; }
+.tool-panel-title {
+  font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--ink-faint); margin-bottom: 14px; text-align: center;
+}
+
+/* ── DICE ROLLER MODES ── */
+.dr-mode-tabs {
+  display: flex; gap: 0; margin-bottom: 12px;
+  border: 1.5px solid var(--parch-border); border-radius: 3px; overflow: hidden;
+}
+.dr-mode-tab {
+  flex: 1; padding: 8px 4px;
+  font-family: 'Josefin Sans', sans-serif; font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  background: var(--parch-mid); color: var(--ink-faint);
+  border: none; border-right: 1px solid var(--parch-border);
+  cursor: pointer; transition: all 0.12s;
+}
+.dr-mode-tab:last-child { border-right: none; }
+.dr-mode-tab.active { background: var(--ink); color: var(--parch); }
+.dr-mode-panel { }
+
+/* melee two-column grid */
+.dr-combat-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+}
+.dr-side-block { display: flex; flex-direction: column; }
+.dr-side-hdr {
+  font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  padding: 5px 8px; margin-bottom: 6px; border-radius: 2px;
+}
+.dr-side-hdr-a { background: var(--crimson); color: var(--parch); }
+.dr-side-hdr-b { background: var(--navy-lt);  color: var(--parch); }
+
+/* missile section hdr */
+.dr-missile-section-hdr {
+  font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--ink-faint); margin-bottom: 6px; padding-bottom: 4px;
+  border-bottom: 1px solid var(--parch-border);
+}
+.dr-ms-def-row {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end;
+  background: var(--cream); border: 1.5px solid var(--parch-border);
+  border-radius: 4px; padding: 8px 10px; margin-bottom: 4px;
+}
+.dr-ms-label {
+  font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--ink-faint); white-space: nowrap;
+}
+
+/* SCRUD comparison result chips */
+.scrud-table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+.scrud-table td {
+  padding: 3px 6px; text-align: center; font-size: 13px; font-weight: 700;
+  font-family: 'Josefin Sans', sans-serif;
+}
+.scrud-table .scrud-lbl { font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: rgba(242,232,208,0.5); }
+.scrud-win-a  { color: var(--crimson-lt); background: rgba(160,32,32,0.25); border-radius: 2px; }
+.scrud-win-b  { color: #60a8e0;           background: rgba(30,52,96,0.35);  border-radius: 2px; }
+.scrud-draw   { color: rgba(242,232,208,0.4); }
+.scrud-summary {
+  margin-top: 8px; padding-top: 8px;
+  border-top: 1px solid rgba(201,169,110,0.3);
+  font-size: 11px; letter-spacing: 1px;
+}
+.scrud-summary strong { font-size: 14px; }
+.scrud-cas {
+  margin-top: 6px; padding: 6px 8px;
+  background: rgba(0,0,0,0.2); border-radius: 3px;
+  font-size: 11px; line-height: 1.6;
+}
+
+/* ── DICE ROLLER (existing, keep) ── */
+.dr-rows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.dr-row {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--cream); border: 1.5px solid var(--parch-border);
+  border-radius: 4px; padding: 8px 10px;
+}
+.dr-row-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--ink-faint); min-width: 22px;
+}
+.dr-spinbox {
+  display: flex; align-items: center; gap: 4px;
+}
+.dr-spinbox label {
+  font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+  color: var(--ink-faint); white-space: nowrap;
+}
+.dr-num {
+  width: 36px; text-align: center;
+  font-family: 'Josefin Sans', sans-serif; font-size: 16px; font-weight: 700;
+  background: var(--parch-mid); border: 1px solid var(--parch-border); border-radius: 2px;
+  color: var(--ink); padding: 3px 2px; outline: none;
+}
+.dr-sep { font-size: 12px; color: var(--ink-faint); font-weight: 400; padding: 0 2px; }
+.dr-row-del {
+  margin-left: auto; background: none; border: none; color: var(--ink-faint);
+  font-size: 17px; cursor: pointer; padding: 0; opacity: 0.5; line-height: 1;
+}
+.dr-row-del:active { opacity: 1; }
+.dr-actions { display: flex; gap: 8px; margin-bottom: 14px; }
+.dr-add-btn {
+  flex: 1; padding: 9px; border: 1.5px dashed var(--parch-border);
+  background: transparent; color: var(--ink-mid);
+  font-family: 'Josefin Sans', sans-serif; font-size: 11px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; border-radius: 3px; cursor: pointer;
+}
+.dr-roll-btn {
+  flex: 2; padding: 9px;
+  background: var(--ink); color: var(--parch); border: none;
+  font-family: 'Josefin Sans', sans-serif; font-size: 13px; font-weight: 700;
+  letter-spacing: 3px; text-transform: uppercase; border-radius: 3px; cursor: pointer;
+}
+.dr-roll-btn:active { opacity: 0.72; }
+.dr-results {
+  display: none; background: var(--ink); border-radius: 4px;
+  padding: 12px 14px; color: var(--parch);
+}
+.dr-results.show { display: block; }
+.dr-res-title {
+  font-size: 9px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--gold-bright); margin-bottom: 10px; text-align: center;
+}
+.dr-row-result {
+  margin-bottom: 8px; padding-bottom: 8px;
+  border-bottom: 1px solid rgba(201,169,110,0.2);
+}
+.dr-row-result:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+.dr-row-res-label {
+  font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  color: rgba(242,232,208,0.5); margin-bottom: 5px;
+}
+.dr-dice-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 3px; }
+.dr-chip {
+  width: 26px; height: 26px; border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Josefin Sans', sans-serif; font-size: 13px; font-weight: 700;
+  border: 1.5px solid transparent;
+}
+.dr-chip.normal { background: rgba(255,255,255,0.12); color: var(--parch); border-color: rgba(255,255,255,0.15); }
+.dr-chip.bonus  { background: rgba(196,144,32,0.25); color: var(--gold-bright); border-color: var(--gold); }
+.dr-chip.subst  { background: rgba(122,20,24,0.35); color: #e08080; border-color: var(--crimson); text-decoration: line-through; opacity: 0.55; }
+.dr-row-final {
+  font-size: 10px; color: rgba(242,232,208,0.55); letter-spacing: 1px; margin-top: 3px;
+}
+.dr-final-block {
+  margin-top: 10px; padding-top: 10px;
+  border-top: 1.5px solid rgba(196,144,32,0.4);
+}
+.dr-final-label {
+  font-size: 9px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--gold-bright); margin-bottom: 6px;
+}
+.dr-final-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.dr-final-chip {
+  width: 30px; height: 30px; border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Josefin Sans', sans-serif; font-size: 15px; font-weight: 700;
+  background: var(--gold); color: var(--ink); border: none;
+}
+
+/* ── TERRAIN GENERATOR ── */
+.tg-actions { display: flex; gap: 8px; margin-bottom: 14px; }
+.tg-roll-btn {
+  flex: 1; padding: 10px;
+  background: var(--ink); color: var(--parch); border: none;
+  font-family: 'Josefin Sans', sans-serif; font-size: 13px; font-weight: 700;
+  letter-spacing: 3px; text-transform: uppercase; border-radius: 3px; cursor: pointer;
+}
+.tg-roll-btn:active { opacity: 0.72; }
+.tg-weather-btn {
+  flex: 1; padding: 10px;
+  background: transparent; color: var(--ink-mid);
+  border: 1.5px solid var(--parch-border);
+  font-family: 'Josefin Sans', sans-serif; font-size: 11px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; border-radius: 3px; cursor: pointer;
+}
+.tg-weather-btn:active { opacity: 0.72; }
+.tg-table {
+  /* 2:3 ratio portrait — 2 cols, 3 rows */
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr);
+  gap: 0; border: 2px solid var(--parch-border); border-radius: 4px;
+  overflow: hidden; aspect-ratio: 2/3; margin-bottom: 14px;
+}
+.tg-section {
+  background: var(--cream); border: 1px solid var(--parch-border);
+  padding: 10px 8px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  position: relative; min-height: 90px;
+  transition: background 0.3s;
+}
+.tg-section.rolled { background: var(--parch-mid); }
+.tg-roll-badge {
+  font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  color: var(--ink-faint); margin-bottom: 4px; font-family: 'Josefin Sans', sans-serif;
+}
+.tg-terrain-icon { font-size: 28px; line-height: 1; margin-bottom: 4px; }
+.tg-terrain-name {
+  font-family: 'Josefin Sans', sans-serif; font-size: 11px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase; color: var(--ink); line-height: 1.2;
+}
+.tg-terrain-desc {
+  font-family: 'Josefin Slab', serif; font-style: italic;
+  font-size: 10px; color: var(--ink-faint); margin-top: 3px; line-height: 1.3;
+}
+.tg-empty-hint {
+  font-family: 'Josefin Slab', serif; font-style: italic;
+  font-size: 11px; color: var(--parch-border); letter-spacing: 1px;
+}
+.tg-section-num {
+  position: absolute; top: 4px; right: 6px;
+  font-size: 9px; font-weight: 700; color: var(--parch-border);
+  font-family: 'Josefin Sans', sans-serif; letter-spacing: 1px;
+}
+.tg-weather-box {
+  display: none; background: var(--ink); color: var(--parch);
+  border-radius: 4px; padding: 12px 14px;
+}
+.tg-weather-box.show { display: block; }
+.tg-weather-title {
+  font-size: 9px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--gold-bright); margin-bottom: 8px; text-align: center;
+}
+.tg-weather-content { display: flex; align-items: flex-start; gap: 10px; }
+.tg-weather-icon { font-size: 32px; line-height: 1; }
+.tg-weather-text {}
+.tg-weather-name {
+  font-size: 14px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--parch); margin-bottom: 4px;
+}
+.tg-weather-desc {
+  font-family: 'Josefin Slab', serif; font-style: italic;
+  font-size: 12px; color: rgba(242,232,208,0.7); line-height: 1.4;
+}
+
+/* morale check button */
+.morale-check-btn {
+  background: var(--parch-mid); color: var(--ink-mid);
+  border: 1.5px solid var(--parch-border); border-radius: 3px;
+  font-family: 'Josefin Sans', sans-serif; font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  padding: 7px 11px; cursor: pointer; white-space: nowrap;
+}
+.morale-check-btn:active { opacity: 0.7; }
+.morale-check-result {
+  flex: 1; font-family: 'Josefin Slab', serif; font-style: italic;
+  font-size: 12px; line-height: 1.35; color: var(--ink-mid);
+  min-height: 18px;
+}
+.morale-check-result .mc-roll {
+  font-family: 'Josefin Sans', sans-serif; font-style: normal;
+  font-size: 15px; font-weight: 700; margin-right: 5px;
+}
+.morale-check-result.pass { color: var(--gold); }
+.morale-check-result.fail { color: var(--crimson); }
+.morale-check-result.fled-out { color: var(--crimson); font-weight: 700; }
+
+/* deploy banner */
+.deploy-banner {
+  display: none;
+  background: var(--gold); color: var(--ink);
+  font-family: 'Josefin Sans', sans-serif; font-size: 10px; font-weight: 700;
+  letter-spacing: 3px; text-transform: uppercase; text-align: center;
+  padding: 7px 12px; border-radius: 3px; margin-bottom: 14px;
+}
+
+/* unit nickname */
+.unit-nickname {
+  font-family: 'Josefin Slab', serif; font-style: italic;
+  font-size: 13px; font-weight: 400; color: var(--gold); letter-spacing: 1px;
+  background: transparent; border: none; border-bottom: 1px dashed transparent;
+  outline: none; padding: 0; width: 100%; min-width: 60px; max-width: 160px;
+  cursor: text; transition: border-color 0.15s;
+}
+.unit-nickname::placeholder { color: var(--parch-border); font-size: 11px; }
+.unit-nickname:focus { border-bottom-color: var(--gold); }
+
+/* export/import toolbar */
+.io-bar {
+  display: flex; gap: 7px; margin-bottom: 16px;
+}
+.io-btn {
+  flex: 1; padding: 9px 6px;
+  font-family: 'Josefin Sans', sans-serif; font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; text-align: center;
+  border-radius: 3px; cursor: pointer; border: 1.5px solid var(--parch-border);
+  background: var(--parch-mid); color: var(--ink-mid);
+}
+.io-btn:active { opacity: 0.7; }
+.io-btn.export { background: var(--ink); color: var(--parch); border-color: var(--ink); }
+input[type="file"] { display: none; }
+
+/* toast notification */
+.toast {
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--ink); color: var(--parch);
+  font-family: 'Josefin Sans', sans-serif; font-size: 12px; font-weight: 600;
+  letter-spacing: 2px; text-transform: uppercase;
+  padding: 10px 20px; border-radius: 3px; border-top: 2px solid var(--gold-bright);
+  opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; z-index: 300;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* fled stamp */
+.fled-stamp {
+  display: none; position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%,-50%) rotate(-8deg);
+  font-size: 32px; font-weight: 700; letter-spacing: 8px;
+  color: var(--crimson); opacity: 0.5;
+  border: 3px solid var(--crimson); padding: 4px 12px; pointer-events: none;
+}
+.unit-card.fled .fled-stamp { display: block; }
+
+/* empty state */
+.empty-state {
+  text-align: center; padding: 36px 0;
+  font-family: 'Josefin Slab', serif; font-style: italic;
+  color: var(--ink-faint); font-size: 16px; letter-spacing: 1px;
+  line-height: 1.8;
+}
+.empty-ornament { font-size: 32px; opacity: 0.35; display: block; margin-bottom: 10px; }
+
+/* ── SUMMARY FOOTER ── */
+.summary-footer {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 480px;
+  background: var(--ink); color: var(--parch);
+  padding: 9px 14px 13px;
+  border-top: 3px solid var(--gold); z-index: 50;
+}
+.sum-title {
+  font-size: 9px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--gold-bright); text-align: center; margin-bottom: 7px;
+}
+.sum-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+.sum-item { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+.sum-lbl { font-size: 10px; color: rgba(242,232,208,0.5); letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sum-val { font-size: 14px; font-weight: 700; white-space: nowrap; }
+.sum-val.warn { color: #e09060; }
+.sum-val.danger { color: #e06060; }
+
+/* ── CONFIRM MODAL ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(30,18,10,0.7); z-index: 200;
+  align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: var(--parch); border: 2px solid var(--parch-border);
+  border-radius: 6px; padding: 28px 24px; max-width: 300px; width: 90%;
+  text-align: center;
+}
+.modal-title { font-size: 18px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 10px; }
+.modal-body  { font-family: 'Josefin Slab', serif; font-style: italic; font-size: 14px; color: var(--ink-mid); margin-bottom: 22px; }
+.modal-btns  { display: flex; gap: 10px; justify-content: center; }
+.modal-btn {
+  flex: 1; padding: 11px 0;
+  font-family: 'Josefin Sans', sans-serif; font-size: 12px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; border-radius: 3px; cursor: pointer; border: none;
+}
+.modal-btn.cancel { background: var(--parch-mid); color: var(--ink-mid); border: 1.5px solid var(--parch-border); }
+.modal-btn.confirm{ background: var(--crimson); color: var(--parch); }
+
+/* ── RESPONSIVE ── */
+.armies { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.tool-panel > * { max-width: 640px; margin-left: auto; margin-right: auto; }
+.tool-panel > .tg-table { max-width: 420px; }
+.army-panel { min-width: 0; padding-bottom: 130px; }
+.army-name-input, .unit-select { min-width: 0; }
+.unit-title { min-width: 0; }
+.morale-section { flex-wrap: wrap; }
+.dr-row { flex-wrap: wrap; }
+[id^="units-"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); column-gap: 13px; align-items: start; }
+[id^="units-"] > .empty-state { grid-column: 1 / -1; }
+
+/* narrow phones */
+@media (max-width: 479px) {
+  .dr-combat-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 479px) {
+  .app-header h1 { font-size: 17px; letter-spacing: 3px; text-align: left; }
+  .app-header .tagline { text-align: left; }
+}
+
+/* tablet portrait: one army at a time, wider column */
+@media (min-width: 600px) {
+  .app, .summary-footer { max-width: 100%; }
+  .sum-grid { max-width: 640px; margin: 0 auto; }
+}
+
+/* landscape tablet and desktop: both armies side by side */
+@media (min-width: 900px) {
+  .app { max-width: 1500px; }
+  .side-tabs { display: none; }
+  .armies { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; }
+  .army-panel { display: block; padding-left: 18px; padding-right: 18px; border-top: 4px solid var(--crimson); }
+  #panel-b { border-top-color: var(--navy-lt); border-left: 2px solid var(--parch-border); align-self: stretch; }
+  .army-panel.active { display: block; }
+  .sum-grid { max-width: 900px; grid-template-columns: 1fr 1fr; column-gap: 48px; }
+}
+
+/* short screens (phone in landscape): let header and footer scroll away */
+@media (max-height: 500px) {
+  .app-header { position: relative; }
+  .summary-footer { position: static; transform: none; }
+  .army-panel { padding-bottom: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <button class="header-reset" onclick="confirmReset()">Reset</button>
+    <h1>⚔ Minute Might</h1>
+    <div class="tagline">Battle Ledger · Rules Rev. 18</div>
+  </header>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <button class="tool-btn" id="tbtn-dice"    onclick="toggleTool('dice')">⚄ Dice Roller</button>
+    <button class="tool-btn" id="tbtn-terrain" onclick="toggleTool('terrain')">🗺 Terrain</button>
+  </div>
+
+  <!-- DICE ROLLER PANEL -->
+  <div class="tool-panel" id="tool-dice">
+    <div class="tool-panel-title">⚄ Dice Roller</div>
+
+    <!-- Mode tabs -->
+    <div class="dr-mode-tabs">
+      <button class="dr-mode-tab active" id="drtab-free"    onclick="drSetMode('free')">Free</button>
+      <button class="dr-mode-tab"        id="drtab-melee"   onclick="drSetMode('melee')">⚔ Melee</button>
+      <button class="dr-mode-tab"        id="drtab-missile" onclick="drSetMode('missile')">🏹 Missile</button>
+    </div>
+
+    <!-- FREE MODE -->
+    <div id="dr-mode-free" class="dr-mode-panel">
+      <div class="dr-rows" id="dr-rows"></div>
+      <div class="dr-actions">
+        <button class="dr-add-btn" onclick="drAddRow()">+ Row</button>
+        <button class="dr-roll-btn" onclick="drRoll()">Roll</button>
+      </div>
+      <div class="dr-results" id="dr-results"></div>
+    </div>
+
+    <!-- MELEE MODE -->
+    <div id="dr-mode-melee" class="dr-mode-panel" style="display:none">
+      <div class="dr-combat-grid">
+        <div class="dr-side-block">
+          <div class="dr-side-hdr dr-side-hdr-a">⚔ Attacker</div>
+          <div class="dr-rows" id="ml-rows-a"></div>
+          <button class="dr-add-btn" style="width:100%;margin-bottom:6px" onclick="mlAddRow('a')">+ Unit</button>
+        </div>
+        <div class="dr-side-block">
+          <div class="dr-side-hdr dr-side-hdr-b">🛡 Defender</div>
+          <div class="dr-rows" id="ml-rows-b"></div>
+          <button class="dr-add-btn" style="width:100%;margin-bottom:6px" onclick="mlAddRow('b')">+ Unit</button>
+        </div>
+      </div>
+      <button class="dr-roll-btn" style="width:100%" onclick="mlResolve()">Resolve Melee</button>
+      <div class="dr-results" id="ml-results"></div>
+    </div>
+
+    <!-- MISSILE MODE -->
+    <div id="dr-mode-missile" class="dr-mode-panel" style="display:none">
+      <div class="dr-missile-section-hdr">🏹 Attacker</div>
+      <div class="dr-rows" id="ms-atk-rows" style="margin-bottom:10px"></div>
+      <div class="dr-missile-section-hdr">🛡 Defender · figures remaining</div>
+      <div class="dr-ms-def-row" style="flex-direction:column;align-items:flex-start;gap:8px">
+        <div class="dr-spinbox">
+          <label class="dr-ms-label" style="width:52px">Figs</label>
+          <input class="dr-num" id="ms-def-figs" type="number" min="1" max="8" value="8">
+        </div>
+        <div class="dr-spinbox">
+          <label class="dr-ms-label" style="width:52px">Dodge</label>
+          <input class="dr-num" id="ms-def-dodgeN" type="number" min="1" max="4" value="1">
+          <label>d</label>
+          <select class="dr-num" style="width:44px" id="ms-def-dodgeD">
+            <option value="6">6</option><option value="8">8</option>
+          </select>
+          <label class="dr-ms-label" style="margin-left:2px">per fig</label>
+        </div>
+        <div class="dr-spinbox">
+          <label class="dr-ms-label" style="width:52px">Bonus</label>
+          <input class="dr-num" id="ms-def-bonusN" type="number" min="0" max="8" value="0" placeholder="0">
+          <label>d</label>
+          <select class="dr-num" style="width:44px" id="ms-def-bonusD">
+            <option value="6">6</option><option value="8">8</option>
+          </select>
+          <label class="dr-ms-label" style="margin-left:2px">dice in total</label>
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer">
+        <input type="checkbox" id="ms-artillery" style="width:18px;height:18px;accent-color:var(--gold)">
+        <span class="dr-ms-label" style="white-space:normal">Artillery (larger than handguns): 2 figures per comparison won</span>
+      </label>
+      <button class="dr-roll-btn" style="width:100%;margin-top:4px" onclick="msResolve()">Resolve Missile Fire</button>
+      <div class="dr-results" id="ms-results"></div>
+    </div>
+
+  </div>
+
+  <!-- TERRAIN GENERATOR PANEL -->
+  <div class="tool-panel" id="tool-terrain">
+    <div class="tool-panel-title">🗺 Terrain Generator</div>
+    <div class="tg-actions">
+      <button class="tg-roll-btn" onclick="tgRollAll()">Roll All Sections</button>
+      <button class="tg-weather-btn" onclick="tgRollWeather()">+ Weather</button>
+    </div>
+    <div class="tg-table" id="tg-table"></div>
+    <div class="tg-weather-box" id="tg-weather"></div>
+  </div>
+
+  <!-- TURN BAR -->
+  <div class="turn-bar">
+    <div class="turn-block">
+      <div class="turn-micro">Turn</div>
+      <div class="turn-num" id="turn-num">1</div>
+    </div>
+    <div class="phase-block">
+      <div class="phase-name" id="phase-name">Charges</div>
+      <div class="phase-dots" id="phase-dots"></div>
+    </div>
+    <div class="turn-nav">
+      <button class="tn-btn" id="btn-next" title="Next phase">▶</button>
+      <button class="tn-btn" id="btn-prev" title="Prev phase">◀</button>
+    </div>
+  </div>
+
+  <!-- SIDE TABS -->
+  <div class="side-tabs">
+    <button class="side-tab side-a active" id="tab-a" onclick="switchTab('a')">
+      <span class="tab-dot"></span>
+      <span class="tab-army-name" id="tab-a-name">Army I</span>
+      <span class="tab-stats" id="tab-a-stats">No units</span>
+    </button>
+    <button class="side-tab side-b" id="tab-b" onclick="switchTab('b')">
+      <span class="tab-dot"></span>
+      <span class="tab-army-name" id="tab-b-name">Army II</span>
+      <span class="tab-stats" id="tab-b-stats">No units</span>
+    </button>
+  </div>
+
+  <div class="armies">
+  <!-- PANEL A -->
+  <div class="army-panel active" id="panel-a">
+    <div class="army-name-row">
+      <span class="army-sigil">⚑</span>
+      <input class="army-name-input side-a" id="army-name-a" type="text"
+             value="A" maxlength="22" placeholder="Army name…"
+             oninput="updateTabs();updateSummary()">
+      <div class="army-pts-badge" id="pts-a">0 pts</div>
+    </div>
+    <div class="army-avg-bar" id="avg-bar-a">
+      <div class="avg-cell"><div class="avg-lbl">Avg Move</div><div class="avg-val" id="avg-move-a">—</div></div>
+      <div class="avg-cell"><div class="avg-lbl">Avg Morale</div><div class="avg-val" id="avg-morale-a">—</div></div>
+      <div class="avg-cell"><div class="avg-lbl">Total Figs</div><div class="avg-val" id="tot-figs-a">—</div></div>
+    </div>
+    <div class="deploy-banner" id="deploy-banner-a">⚑ Deployment Phase — muster your units</div>
+    <div class="io-bar">
+      <button class="io-btn export" onclick="exportState('a')">⬇ Export</button>
+      <button class="io-btn" onclick="document.getElementById('file-import-a').click()">⬆ Import</button>
+      <input type="file" id="file-import-a" accept=".json" onchange="importState('a',this)">
+    </div>
+    <div class="add-unit-section">
+      <div class="add-label">Muster unit</div>
+      <div class="add-row">
+        <select class="unit-select" id="select-a"></select>
+        <button class="add-btn" onclick="addUnit('a')">+ Add</button>
+      </div>
+    </div>
+    <div id="units-a"></div>
+  </div>
+
+  <!-- PANEL B -->
+  <div class="army-panel" id="panel-b">
+    <div class="army-name-row">
+      <span class="army-sigil">⚑</span>
+      <input class="army-name-input side-b" id="army-name-b" type="text"
+             value="B" maxlength="22" placeholder="Army name…"
+             oninput="updateTabs();updateSummary()">
+      <div class="army-pts-badge" id="pts-b">0 pts</div>
+    </div>
+    <div class="army-avg-bar" id="avg-bar-b">
+      <div class="avg-cell"><div class="avg-lbl">Avg Move</div><div class="avg-val" id="avg-move-b">—</div></div>
+      <div class="avg-cell"><div class="avg-lbl">Avg Morale</div><div class="avg-val" id="avg-morale-b">—</div></div>
+      <div class="avg-cell"><div class="avg-lbl">Total Figs</div><div class="avg-val" id="tot-figs-b">—</div></div>
+    </div>
+    <div class="deploy-banner" id="deploy-banner-b">⚑ Deployment Phase — muster your units</div>
+    <div class="io-bar">
+      <button class="io-btn export" onclick="exportState('b')">⬇ Export</button>
+      <button class="io-btn" onclick="document.getElementById('file-import-b').click()">⬆ Import</button>
+      <input type="file" id="file-import-b" accept=".json" onchange="importState('b',this)">
+    </div>
+    <div class="add-unit-section">
+      <div class="add-label">Muster unit</div>
+      <div class="add-row">
+        <select class="unit-select" id="select-b"></select>
+        <button class="add-btn" onclick="addUnit('b')">+ Add</button>
+      </div>
+    </div>
+    <div id="units-b"></div>
+  </div>
+
+  </div><!-- .armies -->
+
+  <!-- SUMMARY FOOTER -->
+  <div class="summary-footer">
+    <div class="sum-title">⚔ Battle Status ⚔</div>
+    <div class="sum-grid" id="sum-grid"></div>
+  </div>
+
+  <!-- RESET MODAL -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal-box">
+      <div class="modal-title">New Battle?</div>
+      <div class="modal-body">All units and progress will be erased. The field shall be cleared.</div>
+      <div class="modal-btns">
+        <button class="modal-btn cancel" onclick="closeModal()">Cancel</button>
+        <button class="modal-btn confirm" onclick="doReset()">Clear Field</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+</div><!-- .app -->
+
+<script>
+/* ══════════════════════════════════════
+   UNIT DATABASE
+══════════════════════════════════════ */
+const UNITS = [
+  // ── European Medieval
+  {id:'lal',f:'European Medieval',name:'Levy Spearmen',     detail:'Polearms, no shields, light armor',           move:15, melee:'1d6/f', mRng:null, mAtk:null,    mDodge:'1d6/f', startMorale:5,  cost:0.5},
+  {id:'af', f:'European Medieval',name:'Men-at-arms',        detail:'Swords, armor, no shields',                   move:20, melee:'1d8/f', mRng:null, mAtk:null,    mDodge:'1d6/f', startMorale:8,  cost:1.5},
+  {id:'afs',f:'European Medieval',name:'Men-at-arms w/ Shields',detail:'Swords, shields, chainmail or plate',  move:15, melee:'1d8/f', mRng:null, mAtk:null,    mDodge:'1d8/f', startMorale:8,  cost:2.0},
+  {id:'lb', f:'European Medieval',name:'Longbowmen',             detail:'Longbow, some armor, dagger',             move:20, melee:'1d6/f', mRng:50,  mAtk:'1d8/f', mDodge:'1d6/f', startMorale:8,  cost:2.5},
+  {id:'cb', f:'European Medieval',name:'Crossbowmen',            detail:'Crossbow, some armor, dagger',            move:20, melee:'1d6/f', mRng:45,  mAtk:'2d6/f', mDodge:'1d6/f', startMorale:6,  cost:2.5},
+  {id:'hcb',f:'European Medieval',name:'Pavise Crossbowmen',      detail:'Crossbow, armor, tower shields',  move:15, melee:'1d8/f', mRng:45,  mAtk:'2d6/f', mDodge:'1d8/f', startMorale:8,  cost:3.5},
+  {id:'hg', f:'European Medieval',name:'Handgonners',     detail:'Hand-held firearm',               move:15, melee:'1d6/f', mRng:30,  mAtk:'2d8/f', mDodge:'1d6/f', startMorale:6,  cost:3.5},
+  {id:'sp', f:'European Medieval',name:'Spearmen',               detail:'Armor and polearms',              move:15, melee:'1d8/f+1d8', mRng:null, mAtk:null, mDodge:'1d6/f', startMorale:9, cost:2.5},
+  {id:'pk', f:'European Medieval',name:'Pikemen',                detail:'Armor and long pikes',            move:10, melee:'2d8/f', mRng:null, mAtk:null,    mDodge:'1d6/f', startMorale:7,  cost:2.5},
+  {id:'mk', f:'European Medieval',name:'Mounted Knights',        detail:'Cavalry in full armor',           move:45, melee:'1d8/f', mRng:null, mAtk:null,    mDodge:'1d8/f', startMorale:10, cost:4.0},
+  // ── Field Artillery
+  {id:'serp',f:'Field Artillery',name:'Serpentine',   detail:'Light long-barreled cannon',      move:10, melee:'1d6/f', mRng:80, mAtk:'1d8+1d8/f', mDodge:'1d6/f', startMorale:7, cost:12.0, crew:3, art:true},
+  {id:'veug',f:'Field Artillery',name:'Veuglaire',    detail:'Breech loading cannon',           move:10, melee:'1d6/f', mRng:70, mAtk:'2d8+1d8/f', mDodge:'1d6/f', startMorale:7, cost:14.5, crew:4, art:true},
+  {id:'rib', f:'Field Artillery',name:'Ribauldequin', detail:'Multiple small-caliber barrels',  move:10, melee:'1d6/f', mRng:40, mAtk:'2d6+1d6/f', mDodge:'1d6/f', startMorale:7, cost:12.0, crew:4, art:true},
+  {id:'tar', f:'Field Artillery',name:'Tarasnice',    detail:'Hussite war wagon cannon',        move:10, melee:'1d6/f', mRng:40, mAtk:'2d8+1d8/f', mDodge:'1d6/f', startMorale:8, cost:14.5, crew:4, art:true},
+  {id:'mort',f:'Field Artillery',name:'Mortar',       detail:'High-angle fire, 40–80 cm',       move:5,  melee:'1d6/f', mRng:80, mAtk:'2d8+1d8/f', mDodge:'1d6/f', startMorale:7, cost:12.5, crew:3, art:true},
+  {id:'bomb',f:'Field Artillery',name:'Bombarda',     detail:'Short, heavy, defensive cannon',          move:0,  melee:'1d6/f', mRng:90, mAtk:'3d8+1d8/f', mDodge:'1d6/f', startMorale:6, cost:17.0, crew:5, art:true},
+  // ── Low Fantasy
+  {id:'hw', f:'Low Fantasy',name:'Heroic Footmen',           detail:'Legendary armored foot knights',   move:20, melee:'4d8/f',     mRng:null, mAtk:null,    mDodge:'2d8/f', startMorale:10, cost:6.5},
+  {id:'ha', f:'Low Fantasy',name:'Heroic Archers',            detail:'Legendary archer with longbow',    move:25, melee:'2d6/f',     mRng:60,  mAtk:'4d8/f', mDodge:'2d6/f', startMorale:10, cost:7.5},
+  {id:'hk', f:'Low Fantasy',name:'Heroic Knights',            detail:'Legendary mounted knights',        move:50, melee:'4d8/f+1d8', mRng:null, mAtk:null,    mDodge:'2d8/f', startMorale:10, cost:8.5},
+  {id:'eli',f:'Low Fantasy',name:'Elven Infantry',            detail:'Armor and swords',                 move:20, melee:'1d8/f+1d8', mRng:null, mAtk:null,    mDodge:'1d6/f', startMorale:9,  cost:2.5},
+  {id:'els',f:'Low Fantasy',name:'Elven Infantry w/ Shields', detail:'Armor, swords, shields',           move:15, melee:'1d8/f+1d8', mRng:null, mAtk:null,    mDodge:'1d8/f', startMorale:9,  cost:3.0},
+  {id:'elb',f:'Low Fantasy',name:'Elven Bowmen',              detail:'Armor, longbow and sword',   move:30, melee:'1d6/f',     mRng:60,  mAtk:'1d8/f+1d8', mDodge:'1d6/f', startMorale:9, cost:4.0},
+  {id:'ori',f:'Low Fantasy',name:'Orc Infantry',              detail:'Some armor, single-handed weapon',             move:15, melee:'2d6/f',     mRng:null, mAtk:null,    mDodge:'1d6/f', startMorale:7,  cost:1.5},
+  {id:'orh',f:'Low Fantasy',name:'Orc Heavy Infantry',        detail:'Some armor, double-handed weapon',            move:15, melee:'2d8/f',     mRng:null, mAtk:null,    mDodge:'1d6/f', startMorale:7,  cost:2.5},
+  {id:'orb',f:'Low Fantasy',name:'Orc Bowmen',                detail:'Some armor and bow',        move:20, melee:'1d6/f',     mRng:50,  mAtk:'1d8/f', mDodge:'1d6/f', startMorale:7,  cost:2.5},
+  {id:'orc',f:'Low Fantasy',name:'Orc Cavalry',               detail:'Mounted with mace',                  move:40, melee:'2d6/f',     mRng:null, mAtk:null,    mDodge:'1d8/f', startMorale:7,  cost:3.5},
+  // ── Japanese Feudal
+  {id:'sam', f:'Japanese Feudal',name:'Samurai Swordsmen',    detail:'Armor and katana',           move:15, melee:'2d8/f',     mRng:null, mAtk:null,    mDodge:'1d6/f', startMorale:9,  cost:3.0},
+  {id:'smp', f:'Japanese Feudal',name:'Samurai with Polearms',detail:'Armor and naginata',         move:15, melee:'1d8/f+1d8', mRng:null, mAtk:null,    mDodge:'1d6/f', startMorale:9,  cost:2.5},
+  {id:'jlb', f:'Japanese Feudal',name:'Ashigaru Longbowmen',detail:'Bows and armor',             move:30, melee:'1d6/f',     mRng:50,  mAtk:'1d8/f', mDodge:'1d6/f', startMorale:9,  cost:3.5},
+  {id:'ash', f:'Japanese Feudal',name:'Ashigaru with Firearms', detail:'Tanegashima and katana',     move:20, melee:'1d6/f',     mRng:40,  mAtk:'2d8/f', mDodge:'1d6/f', startMorale:7,  cost:3.5},
+  {id:'asp', f:'Japanese Feudal',name:'Ashigaru Pikemen',  detail:'Armor and long pikes',       move:10, melee:'2d8/f',     mRng:null, mAtk:null,    mDodge:'1d6/f', startMorale:7,  cost:2.5},
+  {id:'mts', f:'Japanese Feudal',name:'Mounted Swordsmen',    detail:'Cavalry w/ katana',          move:45, melee:'1d8/f',     mRng:null, mAtk:null,    mDodge:'1d8/f', startMorale:10, cost:4.0},
+  {id:'mtp', f:'Japanese Feudal',name:'Mounted with Polearms',detail:'Cavalry w/ naginata',        move:45, melee:'1d8/f+1d8', mRng:null, mAtk:null,    mDodge:'1d8/f', startMorale:10, cost:4.5},
+  {id:'mtb', f:'Japanese Feudal',name:'Mounted Bowmen',       detail:'Cavalry w/ bows',            move:45, melee:'1d6/f',     mRng:40,  mAtk:'1d8/f', mDodge:'1d8/f', startMorale:10, cost:5.0},
+  {id:'mtp2',f:'Japanese Feudal',name:'Mounted Pikemen',   detail:'Cavalry w/ long pikes',      move:45, melee:'2d8/f',     mRng:null, mAtk:null,    mDodge:'1d6/f', startMorale:10, cost:4.5},
+];
+
+// Phase -1 = Deploy (turn 0). Phases 0–4 = battle phases.
+const PHASES = ['Charges','Movement','Missile Fire','Melee','Morale'];
+const MAX_FIGS = 8;
+const MAX_MORALE = 11;
+
+let state = {
+  turn: 0,   // 0 = deploy
+  phase: -1, // -1 = deploy
+  armies: {
+    a: { units:[] },
+    b: { units:[] }
+  }
+};
+let uid = 0;
+
+/* ══ DICE HELPERS ══ */
+function dieAvg(d){ return d===8?4.5:d===6?3.5:d===4?2.5:0; }
+
+// Missile hit threshold: d8 hits on 6+, d6 hits on 5+
+function hitThreshold(d){ return d===8 ? 6 : 5; }
+// Hit probability per die
+function hitProb(d){ return d===8 ? (3/8) : (2/6); }
+
+function parseDice(spec){
+  if(!spec) return null;
+  const s = spec.replace('/f','F');
+  let pN=0,pD=0,fN=0,fD=0;
+  s.split('+').forEach(part=>{
+    const fig = part.includes('F');
+    const clean = part.replace('F','');
+    const m = clean.match(/(\d+)d(\d+)/);
+    if(!m) return;
+    if(fig){ pN=+m[1]; pD=+m[2]; } else { fN=+m[1]; fD=+m[2]; }
+  });
+  return {pN,pD,fN,fD};
+}
+
+function dicePool(spec, figs){
+  const p = parseDice(spec); if(!p) return null;
+  const total = p.pN*figs + p.fN;
+  if(total===0) return null;
+  const d = p.pD || p.fD;
+  if(p.pD && p.fD && p.pD!==p.fD) return `${p.pN*figs}d${p.pD}+${p.fN}d${p.fD}`;
+  return `${total}d${d}`;
+}
+
+function avgPerDie(spec){
+  const p = parseDice(spec); if(!p) return null;
+  return dieAvg(p.pD||p.fD).toFixed(1);
+}
+
+function expectedAvg(spec, figs){
+  const p = parseDice(spec); if(!p) return 0;
+  return (p.pN*figs)*dieAvg(p.pD) + p.fN*dieAvg(p.fD);
+}
+
+// Expected missile hits given current figures
+function expectedMissileHits(spec, figs){
+  const p = parseDice(spec); if(!p) return null;
+  const totalDice = p.pN*figs + p.fN;
+  if(totalDice===0) return null;
+  // Mixed pools (e.g. 2d8+1d8/f): use per-fig die for per-fig dice, fixed die for fixed
+  const hits = (p.pN*figs)*hitProb(p.pD||p.fD) + p.fN*hitProb(p.fD||p.pD);
+  return hits.toFixed(1);
+}
+
+// Missile hit threshold label — describes the pool's die type(s)
+function missileHitLabel(spec){
+  const p = parseDice(spec); if(!p) return null;
+  if(p.pD && p.fD && p.pD !== p.fD){
+    return `${hitThreshold(p.pD)}+/die · ${hitThreshold(p.fD)}+/die (bonus)`;
+  }
+  const d = p.pD || p.fD;
+  return `${hitThreshold(d)}+ to hit`;
+}
+
+
+
+/* ══ POPULATE SELECTS ══ */
+function populateSelects(){
+  ['a','b'].forEach(s=>{
+    const sel = document.getElementById('select-'+s);
+    const factions = [...new Set(UNITS.map(u=>u.f))];
+    sel.innerHTML = '<option value="">— Choose unit type —</option>';
+    factions.forEach(f=>{
+      const og = document.createElement('optgroup');
+      og.label = f;
+      UNITS.filter(u=>u.f===f).forEach(u=>{
+        const o = document.createElement('option');
+        o.value = u.id; o.textContent = u.name;
+        og.appendChild(o);
+      });
+      sel.appendChild(og);
+    });
+  });
+}
+
+/* ══ TAB SWITCH ══ */
+function switchTab(s){
+  ['a','b'].forEach(x=>{
+    document.getElementById('tab-'+x).classList.toggle('active',x===s);
+    document.getElementById('panel-'+x).classList.toggle('active',x===s);
+  });
+}
+
+/* ══ UPDATE TABS ══ */
+function updateTabs(){
+  ['a','b'].forEach(s=>{
+    const nameEl = document.getElementById('army-name-'+s);
+    const nm = nameEl.value.trim() || (s==='a'?'Army I':'Army II');
+    const units = state.armies[s].units;
+    const figs = units.reduce((a,u)=>a+u.figures,0);
+    document.getElementById('tab-'+s+'-name').textContent = nm.substring(0,14);
+    document.getElementById('tab-'+s+'-stats').textContent =
+      units.length ? `${units.length} unit${units.length!==1?'s':''} · ${figs} fig.` : 'No units';
+  });
+}
+
+/* ══ ADD UNIT ══ */
+function addUnit(s){
+  const sel = document.getElementById('select-'+s);
+  const id = sel.value; if(!id) return;
+  const def = UNITS.find(u=>u.id===id); if(!def) return;
+  const figs = def.art ? def.crew : MAX_FIGS;
+  state.armies[s].units.push({ uid:++uid, def, figures:figs, morale:def.startMorale, fled:false, nickname:'' });
+  sel.value='';
+  refresh(s);
+}
+
+/* ══ REMOVE UNIT ══ */
+function removeUnit(s,id){
+  state.armies[s].units = state.armies[s].units.filter(u=>u.uid!==id);
+  refresh(s);
+}
+
+/* ══ CHANGE FIGURES ══ */
+function changeFigs(s,id,delta){
+  const u = state.armies[s].units.find(u=>u.uid===id); if(!u) return;
+  const max = u.def.art ? u.def.crew : MAX_FIGS;
+  u.figures = Math.max(0, Math.min(max, u.figures+delta));
+  checkFled(u);
+  refresh(s);
+}
+
+function setFigsFromInput(s,id,val){
+  const u = state.armies[s].units.find(u=>u.uid===id); if(!u) return;
+  const max = u.def.art ? u.def.crew : MAX_FIGS;
+  const n = Math.max(0, Math.min(max, parseInt(val)||0));
+  u.figures = n;
+  checkFled(u);
+  refresh(s);
+}
+
+/* ══ CHANGE MORALE ══ */
+function changeMorale(s,id,delta){
+  const u = state.armies[s].units.find(u=>u.uid===id); if(!u) return;
+  u.morale = Math.max(1, Math.min(MAX_MORALE, u.morale+delta));
+  checkFled(u);
+  refresh(s);
+}
+
+function setMorale(s,id,val){
+  const u = state.armies[s].units.find(u=>u.uid===id); if(!u) return;
+  u.morale = Math.max(1, Math.min(MAX_MORALE, val));
+  checkFled(u);
+  refresh(s);
+}
+
+function checkFled(u){
+  u.fled = (u.morale<=1)||(u.figures===0);
+}
+
+/* ══ MORALE CHECK (EDNA) ══ */
+function runMoraleCheck(s, id){
+  const u = state.armies[s].units.find(u=>u.uid===id); if(!u) return;
+  const d1 = Math.floor(Math.random()*6)+1;
+  const d2 = Math.floor(Math.random()*6)+1;
+  const roll = d1 + d2;
+  const ref  = u.morale;
+  const el   = document.getElementById('mcr-'+id);
+  if(!el) return;
+
+  // Reveal result row
+  const row = document.getElementById('mcr-row-'+id);
+  if(row) row.style.display = 'block';
+
+  if(roll <= ref){
+    // PASS — morale drops by 1
+    u.morale = Math.max(1, u.morale - 1);
+    checkFled(u);
+    el.className = 'morale-check-result pass';
+    el.innerHTML = `<span class="mc-roll">${d1}+${d2}=${roll}</span> vs ${ref} — <strong>Passed</strong>. Morale → ${u.morale}`;
+  } else {
+    // FAIL — morale drops by 2, unit must flee
+    u.morale = Math.max(1, u.morale - 2);
+    checkFled(u);
+    const fled = u.fled ? ' Unit flees!' : '';
+    el.className = `morale-check-result fail${u.fled?' fled-out':''}`;
+    el.innerHTML = `<span class="mc-roll">${d1}+${d2}=${roll}</span> vs ${ref} — <strong>Failed</strong>. Morale → ${u.morale}.${fled}`;
+  }
+
+  // Re-render morale pips and number without full card rebuild
+  // (full refresh would lose the result text; update targeted elements instead)
+  const card = document.getElementById('uc-'+id);
+  if(!card) return;
+  const morCls = u.morale<=3?'danger':u.morale<=5?'low':'';
+  const numEl = card.querySelector('.morale-num-big');
+  if(numEl){ numEl.textContent = u.morale; numEl.className = `morale-num-big ${morCls}`; }
+  const pipsEl = card.querySelector('.morale-pips');
+  if(pipsEl){
+    let pipsHTML='';
+    for(let i=1;i<=MAX_MORALE;i++){
+      let cls='';
+      if(i<=u.morale) cls = u.morale>=9?'high':u.morale<=3?'danger':'on';
+      pipsHTML+=`<div class="mpip ${cls}" onclick="setMorale('${s}',${id},${i})" title="Set morale to ${i}"></div>`;
+    }
+    pipsEl.innerHTML = pipsHTML;
+  }
+  if(u.fled) card.classList.add('fled');
+  updateAvgBar(s);
+  updateSummary();
+  updateTabs();
+}
+
+/* ══ REFRESH (one side) ══ */
+function refresh(s){
+  renderUnits(s);
+  updatePts(s);
+  updateAvgBar(s);
+  updateTabs();
+  updateSummary();
+  saveSession();
+}
+
+/* ══ RENDER UNITS ══ */
+function renderUnits(s){
+  const container = document.getElementById('units-'+s);
+  const units = state.armies[s].units;
+  if(!units.length){
+    container.innerHTML = `<div class="empty-state"><span class="empty-ornament">⚔</span>No units mustered.<br>Add a unit from the list above.</div>`;
+    return;
+  }
+  container.innerHTML = units.map(u=>cardHTML(s,u)).join('');
+}
+
+function cardHTML(s,u){
+  const d=u.def, f=u.figures;
+  const max = d.art ? d.crew : MAX_FIGS;
+
+  // ── Computed values ──
+  const meleePool    = dicePool(d.melee, f)  || '—';
+  const mAtkPool     = d.mAtk ? (dicePool(d.mAtk, f) || '—') : null;
+  const mDodgePool   = dicePool(d.mDodge, f) || '—';
+  const meleeAvg     = avgPerDie(d.melee);
+  const mAtkAvg      = d.mAtk ? avgPerDie(d.mAtk) : null;
+  const mHitLbl      = d.mAtk ? missileHitLabel(d.mAtk) : null;
+  const mExpHits     = d.mAtk ? expectedMissileHits(d.mAtk, f) : null;
+  const totalCost    = d.art ? d.cost : +(d.cost * f).toFixed(1);
+  const mounted      = d.move >= 36;
+
+  // Figure colour
+  const figClass = f===0?'crit':f<=2?'low':'';
+
+  // Morale pips
+  let pips='';
+  for(let i=1;i<=MAX_MORALE;i++){
+    let cls='';
+    if(i<=u.morale) cls = u.morale>=9?'high':u.morale<=3?'danger':'on';
+    pips+=`<div class="mpip ${cls}" onclick="setMorale('${s}',${u.uid},${i})" title="Set morale to ${i}"></div>`;
+  }
+  const morCls = u.morale<=3?'danger':u.morale<=5?'low':'';
+
+  // ── Stat block HTML ──
+  const statsHTML = `
+<div class="stats-block">
+
+  <div class="stat-section-hdr">Movement &amp; Profile</div>
+  <div class="stats-grid">
+    <div class="stat-cell">
+      <div class="stat-lbl">Move</div>
+      <div class="stat-val">${d.move}<span class="stat-unit"> cm</span></div>
+      ${mounted ? `<div class="stat-sub"><span class="stat-tag mounted">Mounted</span></div>` : ''}
+    </div>
+    <div class="stat-cell">
+      <div class="stat-lbl">Morale</div>
+      <div class="stat-val">${d.startMorale}<span class="stat-unit"> / 11</span></div>
+      <div class="stat-sub">${d.startMorale>=9?'Elite · ':''}${d.art ? d.cost+' pts' : d.cost+' pts/fig · '+totalCost+' tot'}</div>
+    </div>
+  </div>
+
+  <div class="stat-section-hdr">Melee</div>
+  <div class="stats-grid">
+    <div class="stat-cell">
+      <div class="stat-lbl">Attack Pool</div>
+      <div class="stat-val">${meleePool}</div>
+      ${meleeAvg ? `<div class="stat-sub">avg ${meleeAvg} / die</div>` : ''}
+    </div>
+    <div class="stat-cell last-row">
+      <div class="stat-lbl">Per Figure</div>
+      <div class="stat-val" style="font-size:14px">${d.melee.replace('/f','')}<span class="stat-unit">/fig</span></div>
+    </div>
+  </div>
+
+  <div class="stat-section-hdr">Missile Fire</div>
+  <div class="stats-grid">
+    ${d.mAtk ? `
+    <div class="stat-cell">
+      <div class="stat-lbl">Range</div>
+      <div class="stat-val">${d.mRng}<span class="stat-unit"> cm</span></div>
+      <div class="stat-sub"><span class="stat-tag missile">Missile</span></div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-lbl">Attack Pool</div>
+      <div class="stat-val" style="font-size:${mAtkPool.length>6?'14px':'18px'}">${mAtkPool}</div>
+      ${mAtkAvg ? `<div class="stat-sub">avg ${mAtkAvg} / die</div>` : ''}
+    </div>
+    <div class="stat-cell">
+      <div class="stat-lbl">Hit Threshold</div>
+      <div class="stat-val" style="font-size:15px">${mHitLbl}</div>
+    </div>
+    <div class="stat-cell last-row">
+      <div class="stat-lbl">Exp. Hits</div>
+      <div class="stat-val">${mExpHits}</div>
+      <div class="stat-sub hits-expected">at full strength</div>
+    </div>
+    ` : `
+    <div class="stat-cell full-width last-row">
+      <div class="stat-lbl">Missile Attack</div>
+      <div class="stat-val na">none</div>
+    </div>
+    `}
+  </div>
+
+  <div class="stat-section-hdr">Missile Resistance</div>
+  <div class="stats-grid">
+    <div class="stat-cell last-row">
+      <div class="stat-lbl">Dodge Pool</div>
+      <div class="stat-val">${mDodgePool}</div>
+    </div>
+    <div class="stat-cell last-row" style="display:flex;align-items:center;justify-content:center;">
+      <button class="morale-check-btn" onclick="runMoraleCheck('${s}',${u.uid})">Check Morale</button>
+    </div>
+  </div>
+  <div class="morale-check-result-row" id="mcr-row-${u.uid}" style="display:none;padding:7px 13px 8px;border-top:1px solid var(--parch-mid);">
+    <div class="morale-check-result" id="mcr-${u.uid}"></div>
+  </div>
+
+</div>`;
+
+  return `
+<div class="unit-card${u.fled?' fled':''}" id="uc-${u.uid}">
+  <div class="fled-stamp">FLED</div>
+  <div class="unit-card-top">
+    <div class="unit-title">
+      <div class="unit-name">${d.name}</div>
+      <input class="unit-nickname" type="text" maxlength="28"
+        placeholder="+ nickname…"
+        value="${u.nickname ? u.nickname.replace(/"/g,'&quot;') : ''}"
+        oninput="setNickname('${s}',${u.uid},this.value)">
+      <div class="unit-detail">${d.detail} · ${d.f}</div>
+    </div>
+    <div class="unit-top-right">
+      <button class="del-btn" onclick="removeUnit('${s}',${u.uid})" title="Remove unit">✕</button>
+      <div class="figs-row">
+        <button class="fig-btn" onclick="changeFigs('${s}',${u.uid},-1)">−</button>
+        <div class="fig-display">
+          <span class="fig-num ${figClass}"
+            onclick="startFigEdit('${s}',${u.uid},${f},${max})"
+            title="Tap to edit">${f}</span>
+          <span class="fig-lbl">${d.art?'crew':'figs'}</span>
+        </div>
+        <button class="fig-btn" onclick="changeFigs('${s}',${u.uid},+1)">+</button>
+      </div>
+    </div>
+  </div>
+  ${statsHTML}
+  <div class="morale-section">
+    <span class="morale-lbl">Morale</span>
+    <div class="morale-pips">${pips}</div>
+    <span class="morale-num-big ${morCls}">${u.morale}</span>
+    <div class="morale-btns">
+      <button class="mbtn" onclick="changeMorale('${s}',${u.uid},-1)">−</button>
+      <button class="mbtn" onclick="changeMorale('${s}',${u.uid},+1)">+</button>
+    </div>
+  </div>
+</div>`;
+}
+
+/* ══ INLINE FIGURE EDIT ══ */
+function startFigEdit(s,id,current,max){
+  const el = document.querySelector(`#uc-${id} .fig-num`);
+  if(!el) return;
+  el.outerHTML = `<input class="fig-input" id="fig-inp-${id}" type="number"
+    min="0" max="${max}" value="${current}"
+    onblur="commitFigEdit('${s}',${id},this.value)"
+    onkeydown="if(event.key==='Enter'){this.blur();}if(event.key==='Escape'){refreshOnEsc('${s}');}">`;
+  const inp = document.getElementById('fig-inp-'+id);
+  if(inp){ inp.focus(); inp.select(); }
+}
+function refreshOnEsc(s){ renderUnits(s); }
+function commitFigEdit(s,id,val){ setFigsFromInput(s,id,val); }
+
+/* ══ UPDATE PTS ══ */
+function updatePts(s){
+  const units = state.armies[s].units;
+  const totalPts = units.reduce((acc,u)=>{
+    return acc + (u.def.art ? u.def.cost : u.def.cost * u.figures);
+  }, 0);
+  const missilePts = units.reduce((acc,u)=>{
+    if(!u.def.mAtk) return acc;
+    return acc + (u.def.art ? u.def.cost : u.def.cost * u.figures);
+  }, 0);
+  const missilePct = totalPts > 0 ? (missilePts / totalPts * 100) : 0;
+  const over = missilePct > 35;
+  const badge = document.getElementById('pts-'+s);
+  badge.innerHTML = `${totalPts.toFixed(1)} pts`
+    + (totalPts > 0
+      ? `<span class="pts-missile-line${over?' over':''}">`
+        + `🏹 ${missilePts.toFixed(1)} pts · ${missilePct.toFixed(0)}%`
+        + (over ? ' ▲ CAP' : '')
+        + `</span>`
+      : '');
+}
+
+/* ══ AVG BAR ══ */
+function updateAvgBar(s){
+  const units = state.armies[s].units.filter(u=>!u.fled);
+  if(!units.length){
+    document.getElementById('avg-move-'+s).innerHTML='—';
+    document.getElementById('avg-morale-'+s).innerHTML='—';
+    document.getElementById('tot-figs-'+s).innerHTML='—';
+    return;
+  }
+  const avgMove   = Math.round(units.reduce((a,u)=>a+u.def.move,0)/units.length);
+  const avgMorale = (units.reduce((a,u)=>a+u.morale,0)/units.length).toFixed(1);
+  const totFigs   = units.reduce((a,u)=>a+u.figures,0);
+  const maxFigs   = state.armies[s].units.reduce((a,u)=>a+(u.def.art?u.def.crew:MAX_FIGS),0);
+  document.getElementById('avg-move-'+s).innerHTML   = `${avgMove}<span class="avg-unit"> cm</span>`;
+  document.getElementById('avg-morale-'+s).innerHTML = `${avgMorale}`;
+  document.getElementById('tot-figs-'+s).innerHTML   = `${totFigs}<span class="avg-unit">/${maxFigs}</span>`;
+}
+
+/* ══ SUMMARY FOOTER ══ */
+function updateSummary(){
+  const deploy = isDeployPhase();
+  const data = ['a','b'].map(s=>{
+    const nameEl = document.getElementById('army-name-'+s);
+    const nm = nameEl ? (nameEl.value.trim().substring(0,11)||s.toUpperCase()) : s.toUpperCase();
+    const units = state.armies[s].units;
+    const figs  = units.reduce((a,u)=>a+u.figures,0);
+    const maxF  = units.reduce((a,u)=>a+(u.def.art?u.def.crew:MAX_FIGS),0);
+    const fled  = units.filter(u=>u.fled).length;
+    const pct   = maxF>0? Math.round(figs/maxF*100) : 100;
+    return {nm,figs,maxF,fled,pct};
+  });
+  const [a,b] = data;
+  const valClass=(pct)=> pct<25?'danger':pct<50?'warn':'';
+
+  if(deploy){
+    document.getElementById('sum-grid').innerHTML=`
+      <div class="sum-item"><span class="sum-lbl">${a.nm}</span><span class="sum-val">${a.figs} fig. · ${state.armies.a.units.length} units</span></div>
+      <div class="sum-item"><span class="sum-lbl">${b.nm}</span><span class="sum-val">${b.figs} fig. · ${state.armies.b.units.length} units</span></div>
+      <div class="sum-item" style="grid-column:1/-1;justify-content:center"><span class="sum-lbl" style="color:var(--gold-bright);letter-spacing:2px">⚑ Deployment Phase — press ▶ to begin battle</span></div>
+    `;
+  } else {
+    document.getElementById('sum-grid').innerHTML=`
+      <div class="sum-item"><span class="sum-lbl">${a.nm} — figs</span><span class="sum-val ${valClass(a.pct)}">${a.figs}/${a.maxF}</span></div>
+      <div class="sum-item"><span class="sum-lbl">${b.nm} — figs</span><span class="sum-val ${valClass(b.pct)}">${b.figs}/${b.maxF}</span></div>
+      <div class="sum-item"><span class="sum-lbl">${a.nm} — fled</span><span class="sum-val ${a.fled>0?'warn':''}">${a.fled} unit${a.fled!==1?'s':''}</span></div>
+      <div class="sum-item"><span class="sum-lbl">${b.nm} — fled</span><span class="sum-val ${b.fled>0?'warn':''}">${b.fled} unit${b.fled!==1?'s':''}</span></div>
+    `;
+  }
+}
+
+/* ══ TURN / PHASE ══ */
+function isDeployPhase(){ return state.turn===0 && state.phase===-1; }
+
+function renderTurn(){
+  if(isDeployPhase()){
+    document.getElementById('turn-num').textContent = '0';
+    document.getElementById('phase-name').textContent = 'Deploy';
+    document.getElementById('phase-dots').innerHTML =
+      `<div class="pdot active" title="Deploy" style="background:var(--gold-bright);border-color:var(--gold)"></div>`;
+  } else {
+    document.getElementById('turn-num').textContent = state.turn;
+    document.getElementById('phase-name').textContent = PHASES[state.phase];
+    document.getElementById('phase-dots').innerHTML = PHASES.map((p,i)=>{
+      const cls = i<state.phase?'done':i===state.phase?'active':'';
+      return `<div class="pdot ${cls}" title="${p}" onclick="setPhase(${i})"></div>`;
+    }).join('');
+  }
+  // Show/hide deploy banner on panels
+  ['a','b'].forEach(s=>{
+    const banner = document.getElementById('deploy-banner-'+s);
+    if(banner) banner.style.display = isDeployPhase() ? 'block' : 'none';
+  });
+  updateSummary();
+}
+
+function setPhase(i){ state.phase=i; renderTurn(); }
+
+document.getElementById('btn-next').addEventListener('click',()=>{
+  if(isDeployPhase()){
+    // Deploy → Turn 1 Phase 0
+    state.turn=1; state.phase=0;
+  } else if(state.phase<PHASES.length-1){
+    state.phase++;
+  } else {
+    state.phase=0; state.turn++;
+  }
+  renderTurn();
+});
+
+document.getElementById('btn-prev').addEventListener('click',()=>{
+  if(isDeployPhase()) return; // can't go before deploy
+  if(state.phase>0){
+    state.phase--;
+  } else if(state.turn>1){
+    state.turn--; state.phase=PHASES.length-1;
+  } else {
+    // Turn 1 phase 0 → back to deploy
+    state.turn=0; state.phase=-1;
+  }
+  renderTurn();
+});
+
+/* ══ RESET ══ */
+function confirmReset(){ document.getElementById('modal').classList.add('open'); }
+function closeModal()  { document.getElementById('modal').classList.remove('open'); }
+function doReset(){
+  state = { turn:0, phase:-1, armies:{ a:{units:[]}, b:{units:[]} } };
+  document.getElementById('army-name-a').value='A';
+  document.getElementById('army-name-b').value='B';
+  closeModal();
+  ['a','b'].forEach(s=>{ refresh(s); });
+  renderTurn();
+}
+
+/* ══ NICKNAME ══ */
+function setNickname(s,id,val){
+  const u = state.armies[s].units.find(u=>u.uid===id); if(!u) return;
+  u.nickname = val;
+  // update tab if nickname changes army feel — no re-render needed, input is live
+}
+
+/* ══ EXPORT ══ */
+function exportState(s){
+  const armyName = document.getElementById('army-name-'+s).value.trim() || (s==='a'?'Army_I':'Army_II');
+  const payload = {
+    _version: 1,
+    exportedAt: new Date().toISOString(),
+    turn: state.turn,
+    phase: state.phase,
+    side: s,
+    armyName: armyName,
+    units: state.armies[s].units.map(u=>({
+      defId:    u.def.id,
+      figures:  u.figures,
+      morale:   u.morale,
+      fled:     u.fled,
+      nickname: u.nickname || ''
+    }))
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const slug = armyName.replace(/\s+/g,'-').toLowerCase().substring(0,20);
+  a.href = url; a.download = `minute-might-${slug}.json`; a.click();
+  URL.revokeObjectURL(url);
+  showToast('Roster exported');
+}
+
+/* ══ IMPORT ══ */
+function importState(s, input){
+  const file = input.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if(!data.units || !Array.isArray(data.units)) throw new Error('Invalid format');
+
+      // restore army name
+      if(data.armyName){
+        document.getElementById('army-name-'+s).value = data.armyName;
+      }
+
+      // restore turn/phase only if importing to same side or turn data is present
+      if(typeof data.turn === 'number') state.turn = data.turn;
+      if(typeof data.phase === 'number') state.phase = Math.min(data.phase, PHASES.length-1);
+
+      // restore units
+      state.armies[s].units = [];
+      data.units.forEach(saved => {
+        const def = UNITS.find(u=>u.id===saved.defId);
+        if(!def) return; // skip unknown unit types
+        const max = def.art ? def.crew : MAX_FIGS;
+        state.armies[s].units.push({
+          uid:      ++uid,
+          def,
+          figures:  Math.max(0, Math.min(max, saved.figures ?? (def.art ? def.crew : MAX_FIGS))),
+          morale:   Math.max(1, Math.min(MAX_MORALE, saved.morale ?? def.startMorale)),
+          fled:     !!saved.fled,
+          nickname: saved.nickname || ''
+        });
+      });
+
+      refresh(s);
+      renderTurn();
+      showToast('Roster imported');
+    } catch(err){
+      showToast('Import failed — bad file');
+    }
+    input.value = ''; // reset so same file can be re-imported
+  };
+  reader.readAsText(file);
+}
+
+/* ══ TOAST ══ */
+let _toastTimer = null;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ══ TOOLBAR ══ */
+let activeTool = null;
+function toggleTool(name){
+  const wasActive = activeTool === name;
+  // close all
+  ['dice','terrain'].forEach(t=>{
+    document.getElementById('tool-'+t).classList.remove('open');
+    document.getElementById('tbtn-'+t).classList.remove('active');
+  });
+  if(!wasActive){
+    activeTool = name;
+    document.getElementById('tool-'+name).classList.add('open');
+    document.getElementById('tbtn-'+name).classList.add('active');
+    if(name==='dice' && !drState.length){ drAddRow(); }
+    if(name==='terrain') tgInitTable();
+  } else {
+    activeTool = null;
+  }
+}
+
+/* ══ DICE ROLLER — shared helpers ══ */
+function rollDie(d){ return Math.floor(Math.random()*d)+1; }
+
+// Apply SCRUD bonus substitution to a sorted (desc) array of roll objects
+// Returns new array with bonus dice substituted in place of lowest main dice if better
+function applyBonus(mainSorted, bonusSorted){
+  const final = mainSorted.map(d=>({...d}));
+  let bi = 0;
+  for(let fi = final.length-1; fi>=0 && bi<bonusSorted.length; fi--){
+    if(bonusSorted[bi].val > final[fi].val){
+      final[fi] = {...bonusSorted[bi], type:'bonus'};
+      bi++;
+    }
+  }
+  return final.sort((a,b)=>b.val-a.val);
+}
+
+// Roll a row spec {mainN,mainD,bonusN,bonusD} → {mainSorted, bonusSorted, final}
+function rollRowSpec(r){
+  const main  = Array.from({length:r.mainN},  ()=>({val:rollDie(r.mainD),  type:'normal'})).sort((a,b)=>b.val-a.val);
+  const bonus = r.bonusN>0
+    ? Array.from({length:r.bonusN}, ()=>({val:rollDie(r.bonusD), type:'bonus_raw'})).sort((a,b)=>b.val-a.val)
+    : [];
+  const final = applyBonus(main, bonus);
+  return {main, bonus, final, vals: final.map(x=>x.val)};
+}
+
+// SCRUD comparison of two value arrays (already sorted desc, equal length)
+// Returns array of 'a'|'b'|'draw'
+function scrudCompare(valsA, valsB){
+  const len = Math.min(valsA.length, valsB.length);
+  const results = [];
+  for(let i=0;i<len;i++){
+    if(valsA[i] > valsB[i])      results.push('a');
+    else if(valsB[i] > valsA[i]) results.push('b');
+    else                          results.push('draw');
+  }
+  return results;
+}
+
+// Render chips HTML for an array of roll objects
+function chipsHTML(rolls, compact=false){
+  return rolls.map(r=>{
+    const cls = r.type==='bonus'?'bonus':r.type==='subst'?'subst':'normal';
+    return `<div class="dr-chip ${cls}"${compact?' style="width:22px;height:22px;font-size:11px"':''}>${r.val}</div>`;
+  }).join('');
+}
+
+// Build SCRUD comparison table HTML
+function scrudTableHTML(valsA, valsB, cmps){
+  const rowA = valsA.map((v,i)=>`<td class="${cmps[i]==='a'?'scrud-win-a':cmps[i]==='draw'?'scrud-draw':''}">${v}</td>`).join('');
+  const rowB = valsB.map((v,i)=>`<td class="${cmps[i]==='b'?'scrud-win-b':cmps[i]==='draw'?'scrud-draw':''}">${v}</td>`).join('');
+  const rowR = cmps.map(c=>`<td>${c==='a'?'<span style="color:var(--crimson-lt)">A</span>':c==='b'?'<span style="color:#60a8e0">B</span>':'<span style="color:rgba(242,232,208,0.4)">—</span>'}</td>`).join('');
+  return `<table class="scrud-table">
+    <tr><td class="scrud-lbl">A</td>${rowA}</tr>
+    <tr><td class="scrud-lbl">B</td>${rowB}</tr>
+    <tr><td class="scrud-lbl"></td>${rowR}</tr>
+  </table>`;
+}
+
+/* ── MODE state ── */
+let drMode = 'free';
+function drSetMode(m){
+  drMode = m;
+  ['free','melee','missile'].forEach(x=>{
+    document.getElementById('dr-mode-'+x).style.display = x===m ? 'block' : 'none';
+    document.getElementById('drtab-'+x).classList.toggle('active', x===m);
+  });
+  // seed first row on first open
+  if(m==='melee'){
+    if(!mlStateA.length) mlAddRow('a');
+    if(!mlStateB.length) mlAddRow('b');
+  }
+  if(m==='missile' && !msAtkState.length) msAddAtkRow();
+}
+
+/* ══ FREE MODE ══ */
+let drRowUid = 0;
+const drState = [];
+
+function drAddRow(){
+  drState.push({ id:++drRowUid, mainN:4, mainD:8, bonusN:0, bonusD:8 });
+  drRenderRows();
+}
+function drRemoveRow(id){
+  drState.splice(drState.findIndex(r=>r.id===id),1);
+  drRenderRows();
+  document.getElementById('dr-results').classList.remove('show');
+}
+function drSet(id,field,val){
+  const r=drState.find(r=>r.id===id); if(!r) return;
+  r[field]=Math.max(0,Math.min(field.endsWith('D')?8:20,parseInt(val)||0));
+  if(field==='mainD')  r.mainD  = r.mainD<=6?6:8;
+  if(field==='bonusD') r.bonusD = r.bonusD<=6?6:8;
+}
+function drRenderRows(){ _renderGenericRows('dr-rows', drState, 'drSet','drRemoveRow','drRenderRows'); }
+
+function drRoll(){
+  if(!drState.length) return;
+  const rowResults = drState.map((r,i)=>{
+    const res = rollRowSpec(r);
+    return { label: String.fromCharCode(65+i), ...res };
+  });
+  const allVals = rowResults.flatMap(r=>r.vals).sort((a,b)=>b-a);
+  const rowsHTML = rowResults.map(r=>`
+    <div class="dr-row-result">
+      <div class="dr-row-res-label">Row ${r.label} — main</div>
+      <div class="dr-dice-chips">${chipsHTML(r.main)}</div>
+      ${r.bonus.length?`<div class="dr-row-res-label" style="margin-top:5px">Bonus</div><div class="dr-dice-chips">${chipsHTML(r.bonus)}</div>`:''}
+      <div class="dr-row-res-label" style="margin-top:5px">Final</div>
+      <div class="dr-dice-chips">${chipsHTML(r.final)}</div>
+    </div>`).join('');
+  const el = document.getElementById('dr-results');
+  el.innerHTML=`<div class="dr-res-title">Results</div>${rowsHTML}
+    <div class="dr-final-block">
+      <div class="dr-final-label">Combined — sorted high to low</div>
+      <div class="dr-final-chips">${allVals.map(v=>`<div class="dr-final-chip">${v}</div>`).join('')}</div>
+    </div>`;
+  el.classList.add('show');
+}
+
+/* ══ GENERIC ROW RENDERER (shared by free+melee) ══ */
+function _renderGenericRows(containerId, stateArr, setFn, removeFn, renderFn, compact=false){
+  const c = document.getElementById(containerId);
+  if(!c) return;
+  c.innerHTML = stateArr.map((r,i)=>`
+    <div class="dr-row" id="drrow-${containerId}-${r.id}" style="${compact?'padding:6px 8px;':''}">
+      <span class="dr-row-label" style="${compact?'font-size:9px;min-width:16px;':''}">${compact?String.fromCharCode(65+i):String.fromCharCode(65+i)}</span>
+      <div class="dr-spinbox">
+        <input class="dr-num" style="${compact?'width:28px;font-size:13px;':''}" type="number" min="1" max="20" value="${r.mainN}"
+          onchange="${setFn}(${r.id},'mainN',this.value);${renderFn}()"
+          oninput="${setFn}(${r.id},'mainN',this.value)">
+        <label style="${compact?'font-size:9px;':''}">d</label>
+        <select class="dr-num" style="width:${compact?'36':'44'}px;font-size:${compact?'12':'14'}px"
+          onchange="${setFn}(${r.id},'mainD',this.value)">
+          <option value="6" ${r.mainD===6?'selected':''}>6</option>
+          <option value="8" ${r.mainD===8?'selected':''}>8</option>
+        </select>
+      </div>
+      <span class="dr-sep">+</span>
+      <div class="dr-spinbox">
+        <input class="dr-num" style="${compact?'width:28px;font-size:13px;':''}" type="number" min="0" max="20" value="${r.bonusN}"
+          onchange="${setFn}(${r.id},'bonusN',this.value);${renderFn}()"
+          oninput="${setFn}(${r.id},'bonusN',this.value)" placeholder="0">
+        <label style="${compact?'font-size:9px;':''}">d</label>
+        <select class="dr-num" style="width:${compact?'36':'44'}px;font-size:${compact?'12':'14'}px"
+          onchange="${setFn}(${r.id},'bonusD',this.value)">
+          <option value="6" ${r.bonusD===6?'selected':''}>6</option>
+          <option value="8" ${r.bonusD===8?'selected':''}>8</option>
+        </select>
+        <label style="margin-left:3px;font-size:9px;color:var(--gold)">+</label>
+      </div>
+      ${stateArr.length>1?`<button class="dr-row-del" onclick="${removeFn}(${r.id})">✕</button>`:''}
+    </div>`).join('');
+}
+
+/* ══ MELEE MODE ══ */
+let mlUid=0, mlStateA=[], mlStateB=[];
+
+function mlAddRow(side){
+  const arr = side==='a'?mlStateA:mlStateB;
+  arr.push({id:++mlUid, mainN:4, mainD:8, bonusN:0, bonusD:8});
+  mlRender();
+}
+function mlRemoveRow(side,id){
+  const arr = side==='a'?mlStateA:mlStateB;
+  const idx=arr.findIndex(r=>r.id===id); if(idx>=0) arr.splice(idx,1);
+  mlRender();
+}
+function mlSet(side,id,field,val){
+  const arr = side==='a'?mlStateA:mlStateB;
+  const r=arr.find(r=>r.id===id); if(!r) return;
+  r[field]=Math.max(0,Math.min(field.endsWith('D')?8:20,parseInt(val)||0));
+  if(field==='mainD')  r.mainD  = r.mainD<=6?6:8;
+  if(field==='bonusD') r.bonusD = r.bonusD<=6?6:8;
+}
+function mlRenderA(){ _renderGenericRows('ml-rows-a',mlStateA,'(id,f,v)=>mlSet("a",id,f,v)','(id)=>mlRemoveRow("a",id)','mlRender',true); }
+function mlRenderB(){ _renderGenericRows('ml-rows-b',mlStateB,'(id,f,v)=>mlSet("b",id,f,v)','(id)=>mlRemoveRow("b",id)','mlRender',true); }
+function mlRender(){
+  // Can't pass arrow functions as strings to _renderGenericRows — use dedicated renderers
+  _mlRenderSide('a'); _mlRenderSide('b');
+}
+
+function _mlRenderSide(side){
+  const arr = side==='a'?mlStateA:mlStateB;
+  const c = document.getElementById('ml-rows-'+side);
+  if(!c) return;
+  c.innerHTML = arr.map((r,i)=>`
+    <div class="dr-row" style="padding:5px 7px;margin-bottom:4px">
+      <span class="dr-row-label" style="font-size:9px;min-width:14px">${i+1}</span>
+      <div class="dr-spinbox">
+        <input class="dr-num" style="width:26px;font-size:12px" type="number" min="1" max="20" value="${r.mainN}"
+          oninput="mlSetVal('${side}',${r.id},'mainN',this.value)">
+        <label style="font-size:9px">d</label>
+        <select class="dr-num" style="width:34px;font-size:12px"
+          onchange="mlSetVal('${side}',${r.id},'mainD',this.value)">
+          <option value="6" ${r.mainD===6?'selected':''}>6</option>
+          <option value="8" ${r.mainD===8?'selected':''}>8</option>
+        </select>
+      </div>
+      <span class="dr-sep" style="font-size:10px">+</span>
+      <div class="dr-spinbox">
+        <input class="dr-num" style="width:26px;font-size:12px" type="number" min="0" max="20" value="${r.bonusN}"
+          oninput="mlSetVal('${side}',${r.id},'bonusN',this.value)" placeholder="0">
+        <label style="font-size:9px">d</label>
+        <select class="dr-num" style="width:34px;font-size:12px"
+          onchange="mlSetVal('${side}',${r.id},'bonusD',this.value)">
+          <option value="6" ${r.bonusD===6?'selected':''}>6</option>
+          <option value="8" ${r.bonusD===8?'selected':''}>8</option>
+        </select>
+        <label style="font-size:8px;color:var(--gold);margin-left:2px">+</label>
+      </div>
+      ${arr.length>1?`<button class="dr-row-del" onclick="mlSetVal('${side}',${r.id},'_del',0)">✕</button>`:''}
+    </div>`).join('');
+}
+
+function mlSetVal(side,id,field,val){
+  if(field==='_del'){
+    const arr=side==='a'?mlStateA:mlStateB;
+    const idx=arr.findIndex(r=>r.id===id); if(idx>=0) arr.splice(idx,1);
+    mlRender(); return;
+  }
+  const arr=side==='a'?mlStateA:mlStateB;
+  const r=arr.find(r=>r.id===id); if(!r) return;
+  r[field]=Math.max(0,Math.min(field.endsWith('D')?8:20,parseInt(val)||0));
+  if(field==='mainD')  r.mainD  = r.mainD<=6?6:8;
+  if(field==='bonusD') r.bonusD = r.bonusD<=6?6:8;
+}
+
+function mlResolve(){
+  if(!mlStateA.length||!mlStateB.length) return;
+
+  // Roll all units per side, merge into one sorted pool
+  const rollSide = (arr)=>{
+    const allVals=[];
+    const unitResults=[];
+    arr.forEach((r,i)=>{
+      const res=rollRowSpec(r);
+      allVals.push(...res.vals);
+      unitResults.push({label:`Unit ${i+1}`, ...res});
+    });
+    allVals.sort((a,b)=>b-a);
+    return {unitResults, allVals};
+  };
+
+  const sideA = rollSide(mlStateA);
+  const sideB = rollSide(mlStateB);
+
+  // Trim longer side (discard lowest excess)
+  const len = Math.min(sideA.allVals.length, sideB.allVals.length);
+  const trimA = sideA.allVals.slice(0,len);
+  const trimB = sideB.allVals.slice(0,len);
+  const cmps  = scrudCompare(trimA, trimB);
+
+  const winsA = cmps.filter(c=>c==='a').length;
+  const winsB = cmps.filter(c=>c==='b').length;
+  const winner = winsA>winsB?'Attacker (A)':winsB>winsA?'Defender (B)':'Draw';
+  const casA = cmps.filter(c=>c==='b').length; // B wins = A loses figure
+  const casB = cmps.filter(c=>c==='a').length; // A wins = B loses figure
+
+  const unitRowsA = sideA.unitResults.map(u=>`
+    <div style="margin-bottom:4px">
+      <div class="dr-row-res-label">${u.label}</div>
+      <div class="dr-dice-chips">${chipsHTML(u.final,true)}</div>
+    </div>`).join('');
+  const unitRowsB = sideB.unitResults.map(u=>`
+    <div style="margin-bottom:4px">
+      <div class="dr-row-res-label">${u.label}</div>
+      <div class="dr-dice-chips">${chipsHTML(u.final,true)}</div>
+    </div>`).join('');
+
+  const el = document.getElementById('ml-results');
+  el.innerHTML=`
+    <div class="dr-res-title">⚔ Melee Resolution</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+      <div>
+        <div class="dr-row-res-label" style="color:var(--crimson-lt)">Attacker pool</div>
+        <div class="dr-dice-chips">${sideA.allVals.slice(0,len).map(v=>`<div class="dr-chip normal">${v}</div>`).join('')}</div>
+        ${sideA.allVals.length>len?`<div style="font-size:9px;color:rgba(242,232,208,0.4);margin-top:2px">${sideA.allVals.length-len} die${sideA.allVals.length-len>1?'s':''} discarded</div>`:''}
+      </div>
+      <div>
+        <div class="dr-row-res-label" style="color:#60a8e0">Defender pool</div>
+        <div class="dr-dice-chips">${sideB.allVals.slice(0,len).map(v=>`<div class="dr-chip normal">${v}</div>`).join('')}</div>
+        ${sideB.allVals.length>len?`<div style="font-size:9px;color:rgba(242,232,208,0.4);margin-top:2px">${sideB.allVals.length-len} die${sideB.allVals.length-len>1?'s':''} discarded</div>`:''}
+      </div>
+    </div>
+    ${scrudTableHTML(trimA,trimB,cmps)}
+    <div class="scrud-summary">
+      Winner: <strong>${winner}</strong> (${Math.max(winsA,winsB)} vs ${Math.min(winsA,winsB)})
+    </div>
+    <div class="scrud-cas">
+      Attacker casualties: <strong>${casA}</strong> figure${casA!==1?'s':''}<br>
+      Defender casualties: <strong>${casB}</strong> figure${casB!==1?'s':''}
+    </div>`;
+  el.classList.add('show');
+}
+
+/* ══ MISSILE MODE ══ */
+let msUid=0, msAtkState=[];
+
+function msAddAtkRow(){
+  msAtkState.push({id:++msUid, mainN:4, mainD:8, bonusN:0, bonusD:8});
+  msRenderAtk();
+}
+function msSetVal(id,field,val){
+  const r=msAtkState.find(r=>r.id===id); if(!r) return;
+  if(field==='_del'){ msAtkState.splice(msAtkState.findIndex(r=>r.id===id),1); msRenderAtk(); return; }
+  r[field]=Math.max(0,Math.min(field.endsWith('D')?8:20,parseInt(val)||0));
+  if(field==='mainD')  r.mainD  = r.mainD<=6?6:8;
+  if(field==='bonusD') r.bonusD = r.bonusD<=6?6:8;
+}
+function msRenderAtk(){
+  const c=document.getElementById('ms-atk-rows'); if(!c) return;
+  const line=(r,label,n,d,min)=>`
+      <div class="dr-spinbox">
+        <label class="dr-ms-label" style="width:52px">${label}</label>
+        <input class="dr-num" type="number" min="${min}" max="20" value="${r[n]}" oninput="msSetVal(${r.id},'${n}',this.value)">
+        <label>d</label>
+        <select class="dr-num" style="width:44px" onchange="msSetVal(${r.id},'${d}',this.value)">
+          <option value="6" ${r[d]===6?'selected':''}>6</option>
+          <option value="8" ${r[d]===8?'selected':''}>8</option>
+        </select>
+      </div>`;
+  c.innerHTML=msAtkState.map(r=>`
+    <div class="dr-ms-def-row" style="flex-direction:column;align-items:flex-start;gap:8px;width:100%">
+      ${line(r,'Attack','mainN','mainD',1)}
+      ${line(r,'Bonus','bonusN','bonusD',0)}
+    </div>`).join('');
+}
+
+function msResolve(){
+  if(!msAtkState.length) return;
+  const defFigs   = Math.max(1, parseInt(document.getElementById('ms-def-figs').value)||1);
+  const defDodgeN = Math.max(1, parseInt(document.getElementById('ms-def-dodgeN').value)||1);
+  const defDodgeD = parseInt(document.getElementById('ms-def-dodgeD').value)||6;
+  const defBonusN = Math.max(0, parseInt(document.getElementById('ms-def-bonusN').value)||0);
+  const defBonusD = parseInt(document.getElementById('ms-def-bonusD').value)||6;
+
+  // 1. Roll all attacker units, apply bonus, then filter hits (d8:6+, d6:5+)
+  const atkUnitResults = msAtkState.map((r,i)=>{
+    const res = rollRowSpec(r);
+    const thr = hitThreshold(r.mainD);
+    const hits = res.final.filter(x=>x.val>=thr);
+    return { label:'Attacker', ...res, thr, hits };
+  });
+
+  // Merge all attacker hits into one pool, sorted desc
+  const allHitVals = atkUnitResults.flatMap(u=>u.hits.map(x=>x.val)).sort((a,b)=>b-a);
+  const totalHits  = allHitVals.length;
+
+  if(totalHits===0){
+    const el=document.getElementById('ms-results');
+    el.innerHTML=`<div class="dr-res-title">🏹 Missile — No Hits</div><div style="text-align:center;padding:8px;font-family:'Josefin Slab',serif;font-style:italic;color:rgba(242,232,208,0.6)">All shots missed — no defence roll needed.</div>`;
+    el.classList.add('show');
+    return;
+  }
+
+  // 2. Defender rolls: one dodge die set per hit, capped by figures remaining
+  const defRollCount = Math.min(totalHits, defFigs);
+  const excessHits   = totalHits - defRollCount; // lowest hits beyond the figure count are discarded
+
+  const defMain  = Array.from({length: defRollCount * defDodgeN}, ()=>({val:rollDie(defDodgeD), type:'normal'}));
+  const defBonus = defBonusN>0 ? Array.from({length: defBonusN}, ()=>({val:rollDie(defBonusD), type:'bonus_raw'})) : [];
+  // Group defender dice into pools of defDodgeN per comparison
+  // Each comparison: one hit vs defDodgeN defender dice (best of)
+  const defComparisons = [];
+  for(let i=0;i<defRollCount;i++){
+    const pool = defMain.slice(i*defDodgeN, (i+1)*defDodgeN).sort((a,b)=>b.val-a.val);
+    // Apply bonus dice — shared pool, apply best bonus first to weakest pool
+    defComparisons.push({pool, best: pool[0].val});
+  }
+  // Apply bonus to entire defender pool then re-group
+  const allDefMain   = defMain.sort((a,b)=>b.val-a.val);
+  const allDefFinal  = applyBonus(allDefMain, defBonus.sort((a,b)=>b.val-a.val));
+  const defVals      = allDefFinal.slice(0,defRollCount).map(x=>x.val).sort((a,b)=>b-a);
+
+  // 3. SCRUD: each attacker hit vs one defender pool value
+  const atkVals = allHitVals.slice(0,defRollCount);
+  const cmps    = scrudCompare(atkVals, defVals);
+
+  const casualties  = cmps.filter(c=>c==='a').length; // attacker wins comparison = figure removed
+  const defWins     = cmps.filter(c=>c==='b').length;
+  const draws       = cmps.filter(c=>c==='draw').length;
+  const perWin      = document.getElementById('ms-artillery').checked ? 2 : 1;
+  const totalCas    = Math.min(casualties * perWin, defFigs);
+
+  // HTML
+  const atkUnitHTML = atkUnitResults.map(u=>`
+    <div style="margin-bottom:6px">
+      <div class="dr-row-res-label">${u.label} — rolled (thr ${u.thr}+)</div>
+      <div class="dr-dice-chips">${u.final.map(x=>`<div class="dr-chip ${x.val>=u.thr?'bonus':'normal'}" style="font-size:11px;width:22px;height:22px">${x.val}</div>`).join('')}</div>
+      <div class="dr-row-final">→ ${u.hits.length} hit${u.hits.length!==1?'s':''}</div>
+    </div>`).join('');
+
+  const el=document.getElementById('ms-results');
+  el.innerHTML=`
+    <div class="dr-res-title">🏹 Missile Resolution</div>
+    ${atkUnitHTML}
+    <div style="padding:6px 0;border-top:1px solid rgba(201,169,110,0.3);margin-bottom:6px">
+      <div class="dr-row-res-label">All attacker hits (${totalHits})</div>
+      <div class="dr-dice-chips">${allHitVals.map(v=>`<div class="dr-chip bonus" style="width:22px;height:22px;font-size:11px">${v}</div>`).join('')}</div>
+    </div>
+    <div style="padding:6px 0;border-top:1px solid rgba(201,169,110,0.3);margin-bottom:6px">
+      <div class="dr-row-res-label">Defender dodge (${defRollCount} of ${defFigs} figs)</div>
+      <div class="dr-dice-chips">${allDefFinal.slice(0,defRollCount).map(x=>`<div class="dr-chip ${x.type==='bonus'?'bonus':'normal'}" style="width:22px;height:22px;font-size:11px">${x.val}</div>`).join('')}</div>
+      ${excessHits>0?`<div class="dr-row-final" style="color:var(--crimson-lt)">${excessHits} lowest hit${excessHits>1?'s':''} discarded (more hits than figures)</div>`:''}
+    </div>
+    ${scrudTableHTML(atkVals, defVals, cmps)}
+    <div class="scrud-summary">
+      Attacker wins: <strong>${casualties}</strong> · Defender wins: <strong>${defWins}</strong> · Draws: <strong>${draws}</strong>
+    </div>
+    <div class="scrud-cas">
+      Figures removed: <strong>${totalCas}</strong><br>
+      ${perWin===2 && casualties>0 ? 'Artillery: 2 figures per comparison won, up to the figures remaining<br>' : ''}
+      ${totalCas===0?'No casualties — all shots deflected!':''}
+    </div>`;
+  el.classList.add('show');
+}
+
+/* ══ TERRAIN GENERATOR ══ */
+const TERRAIN_TABLE = [
+  null, // index 0 unused
+  {name:'Open Plain',   icon:'🌾', desc:'No significant obstacles, sparse trees.'},
+  {name:'Open Plain',   icon:'🌾', desc:'No significant obstacles, sparse trees.'},
+  {name:'Woods & Hills',icon:'🌲', desc:'2 woody areas and 1 hill (difficult terrain).'},
+  {name:'Woods & Hills',icon:'🌲', desc:'2 woody areas and 1 hill (difficult terrain).'},
+  {name:'Watercourse',  icon:'🌊', desc:'A river from opposite short edges, with a bridge.'},
+  {name:'Rocky Pass',   icon:'⛰', desc:'Natural obstacles create a bottleneck corridor.'},
+  {name:'Village',      icon:'🏘', desc:'2 buildings with a road from opposite short edges.'},
+  {name:'Outpost',      icon:'🏰', desc:'1 small defensive structure.'},
+];
+
+const WEATHER_TABLE = [
+  null,
+  {name:'Clear Skies',   icon:'☀️', desc:'No penalties, standard stats preserved.'},
+  {name:'Clear Skies',   icon:'☀️', desc:'No penalties, standard stats preserved.'},
+  {name:'Clear Skies',   icon:'☀️', desc:'No penalties, standard stats preserved.'},
+  {name:'Clear Skies',   icon:'☀️', desc:'No penalties, standard stats preserved.'},
+  {name:'Wind & Rain',   icon:'🌧', desc:'All missile fire ranges −25%; only artillery may use indirect fire.'},
+  {name:'Wind & Rain',   icon:'🌧', desc:'All missile fire ranges −25%; only artillery may use indirect fire.'},
+  {name:'Excessive Heat',icon:'🔥', desc:'Infantry −25% move; cavalry loses 2× charge bonus; artillery crew attacked with bonus.'},
+  {name:'Dense Fog',     icon:'🌫', desc:'All missile ranges −25%, no indirect fire; any unit defending charges gets bonus.'},
+];
+
+// Section layout: [row, col] in a 3-row × 2-col grid
+// Sections numbered 1–6 left-to-right, top-to-bottom
+const tgSections = [null,null,null,null,null,null]; // indexes 0–5 for sections 1–6
+
+function tgInitTable(){
+  const tbl = document.getElementById('tg-table');
+  if(tbl.innerHTML.trim()) return; // already built
+  tbl.innerHTML = Array.from({length:6},(_,i)=>`
+    <div class="tg-section" id="tg-sec-${i}" onclick="tgRollSection(${i})">
+      <span class="tg-section-num">${i+1}</span>
+      <span class="tg-empty-hint">tap to roll</span>
+    </div>
+  `).join('');
+}
+
+function tgRollSection(idx, saved){
+  const roll = saved || Math.floor(Math.random()*8)+1;
+  tgRolls[idx] = roll;
+  const t = TERRAIN_TABLE[roll];
+  const el = document.getElementById('tg-sec-'+idx);
+  el.classList.add('rolled');
+  el.innerHTML = `
+    <span class="tg-section-num">${idx+1}</span>
+    <span class="tg-roll-badge">🎲 ${roll}</span>
+    <span class="tg-terrain-icon">${t.icon}</span>
+    <span class="tg-terrain-name">${t.name}</span>
+    <span class="tg-terrain-desc">${t.desc}</span>
+  `;
+}
+
+function tgRollAll(){
+  tgInitTable();
+  for(let i=0;i<6;i++) tgRollSection(i);
+}
+
+function tgRollWeather(saved){
+  const roll = saved || Math.floor(Math.random()*8)+1;
+  tgWeather = roll;
+  const w = WEATHER_TABLE[roll];
+  const box = document.getElementById('tg-weather');
+  box.innerHTML = `
+    <div class="tg-weather-title">🎲 Weather — rolled ${roll}</div>
+    <div class="tg-weather-content">
+      <span class="tg-weather-icon">${w.icon}</span>
+      <div class="tg-weather-text">
+        <div class="tg-weather-name">${w.name}</div>
+        <div class="tg-weather-desc">${w.desc}</div>
+      </div>
+    </div>
+  `;
+  box.classList.add('show');
+}
+
+/* ══ AUTOSAVE (localStorage) ══ */
+const STORE_KEY = 'minuteMight.ledger.v1';
+let storeReady = false;   // no saving until the previous session is restored
+let storeWarned = false;
+const tgRolls = [null,null,null,null,null,null];
+let tgWeather = null;
+const MS_FIELDS = ['ms-def-figs','ms-def-bonusN','ms-def-bonusD','ms-def-dodgeN','ms-def-dodgeD'];
+
+function saveSession(){
+  if(!storeReady) return;
+  const army = s => ({
+    name: document.getElementById('army-name-'+s).value,
+    units: state.armies[s].units.map(u=>({
+      uid:u.uid, defId:u.def.id, figures:u.figures, morale:u.morale,
+      fled:u.fled, nickname:u.nickname||''
+    }))
+  });
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      turn:state.turn, phase:state.phase, uid,
+      a:army('a'), b:army('b'),
+      tab: document.getElementById('tab-b').classList.contains('active') ? 'b' : 'a',
+      tool: activeTool, mode: drMode,
+      dice: { free:drState, meleeA:mlStateA, meleeB:mlStateB, missile:msAtkState,
+              defender: MS_FIELDS.map(id=>document.getElementById(id).value),
+              artillery: document.getElementById('ms-artillery').checked },
+      terrain: tgRolls, weather: tgWeather
+    }));
+  } catch(err){
+    if(!storeWarned){ storeWarned = true; showToast('Autosave unavailable'); }
+  }
+}
+
+function restoreSession(){
+  let d;
+  try { d = JSON.parse(localStorage.getItem(STORE_KEY)); } catch(err){ return; }
+  if(!d || !d.a || !d.b) return;
+
+  state.turn = d.turn; state.phase = d.phase; uid = d.uid || 0;
+  ['a','b'].forEach(s=>{
+    document.getElementById('army-name-'+s).value = d[s].name;
+    state.armies[s].units = d[s].units.map(u=>{
+      // stats and costs always come from the current UNITS table
+      const def = UNITS.find(x=>x.id===u.defId);
+      return def ? { uid:u.uid, def, figures:u.figures, morale:u.morale, fled:u.fled, nickname:u.nickname } : null;
+    }).filter(Boolean);
+  });
+
+  const dice = d.dice || {};
+  const fill = (arr,saved) => { arr.length = 0; arr.push(...(saved||[])); return Math.max(0,...arr.map(r=>r.id)); };
+  drRowUid = fill(drState, dice.free);
+  mlUid = Math.max(fill(mlStateA, dice.meleeA), fill(mlStateB, dice.meleeB));
+  msUid = fill(msAtkState, (dice.missile||[]).slice(0,1));
+  (dice.defender||[]).forEach((v,i)=>{ document.getElementById(MS_FIELDS[i]).value = v; });
+  document.getElementById('ms-artillery').checked = !!dice.artillery;
+  drRenderRows(); mlRender(); msRenderAtk();
+  drSetMode(d.mode || 'free');
+
+  (d.terrain||[]).forEach((roll,i)=>{ if(roll){ tgInitTable(); tgRollSection(i,roll); } });
+  if(d.weather) tgRollWeather(d.weather);
+  if(d.tool) toggleTool(d.tool);
+  switchTab(d.tab || 'a');
+}
+
+/* ══ INIT ══ */
+populateSelects();
+renderTurn();
+restoreSession();
+['a','b'].forEach(s=>refresh(s));
+renderTurn();
+storeReady = true;
+
+// Save after every interaction (runs once the element's own handler is done)
+['click','input','change'].forEach(ev=>document.addEventListener(ev,saveSession));
+window.addEventListener('pagehide',saveSession);
+</script>
+</body>
+</html>
